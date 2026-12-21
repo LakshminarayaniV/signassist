@@ -52,7 +52,25 @@ export default function RegisterPage() {
 
   return (
     <div className="sa-login-screen">
-      <div className="sa-login-card">
+      <div className="sa-auth-split">
+        <div className="sa-auth-hero sa-auth-hero-light">
+          <div className="sa-brand" style={{ padding: 0 }}>
+            <div className="sa-brand-mark" aria-hidden="true">S</div>
+            <div>
+              <div className="sa-brand-title" style={{ fontSize: 20 }}>SignAssist</div>
+              <span className="sa-brand-sub" style={{ color: "var(--text-secondary)" }}>
+                Gesture. Control. Empower.
+              </span>
+            </div>
+          </div>
+          <div>
+            <h2 style={{ margin: "0 0 8px", fontSize: 22, fontWeight: 700 }}>Join SignAssist Today</h2>
+            <p style={{ margin: 0, fontSize: 13.5, color: "var(--text-secondary)", lineHeight: 1.5 }}>
+              Create your free cloud account to sync custom gestures, action mappings, and KNN models across devices.
+            </p>
+          </div>
+        </div>
+        <div className="sa-login-card sa-auth-form-pane" style={{ border: "none", boxShadow: "none", maxWidth: "100%" }}>
         <div className="sa-brand" style={{ padding: 0, marginBottom: 20 }}>
           <div className="sa-brand-mark" aria-hidden="true">
             S
@@ -160,6 +178,7 @@ export default function RegisterPage() {
           <p className="sa-auth-trust" style={{ marginBottom: 0 }}>
             Need a new verification link? <Link to="/verify-email">Verify email</Link>
           </p>
+        </div>
         </div>
       </div>
     </div>

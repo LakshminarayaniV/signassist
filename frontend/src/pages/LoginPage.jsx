@@ -32,7 +32,25 @@ export default function LoginPage() {
 
   return (
     <div className="sa-login-screen">
-      <div className="sa-login-card">
+      <div className="sa-auth-split">
+        <div className="sa-auth-hero">
+          <div className="sa-brand" style={{ padding: 0 }}>
+            <div className="sa-brand-mark" aria-hidden="true">S</div>
+            <div>
+              <div className="sa-brand-title" style={{ fontSize: 20 }}>SignAssist</div>
+              <span className="sa-brand-sub" style={{ color: "#e9d5ff" }}>
+                Gesture. Control. Empower.
+              </span>
+            </div>
+          </div>
+          <div>
+            <h2 style={{ margin: "0 0 8px", fontSize: 22, fontWeight: 700 }}>Welcome Back!</h2>
+            <p style={{ margin: 0, fontSize: 13.5, color: "#e2e8f0", lineHeight: 1.5 }}>
+              Break barriers with AI-powered hand gesture control and seamless cloud synchronization.
+            </p>
+          </div>
+        </div>
+        <div className="sa-login-card sa-auth-form-pane" style={{ border: "none", boxShadow: "none", maxWidth: "100%" }}>
         <div className="sa-brand" style={{ padding: 0, marginBottom: 20 }}>
           <div className="sa-brand-mark" aria-hidden="true">
             S
@@ -123,6 +141,7 @@ export default function LoginPage() {
             Tokens stay in memory only and are cleared automatically when you
             close or refresh this tab (refreshing requires signing in again).
           </p>
+        </div>
         </div>
       </div>
     </div>

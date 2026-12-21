@@ -615,3 +615,41 @@ textarea {
 .sa-btn:active:not(:disabled) {
   transform: translateY(1px);
 }
+
+/* Split-card Auth Layout (Reference UI) */
+.sa-auth-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  width: 100%;
+  max-width: 860px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+@media (min-width: 768px) {
+  .sa-auth-split {
+    grid-template-columns: 5fr 7fr;
+  }
+}
+
+.sa-auth-hero {
+  background: linear-gradient(145deg, #0f172a 0%, #3b0764 55%, #6d28d9 100%);
+  color: #ffffff;
+  padding: 36px 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.sa-auth-hero-light {
+  background: linear-gradient(145deg, #ede9fe 0%, #ddd6fe 100%);
+  color: var(--text-primary);
+}
+
+.sa-auth-form-pane {
+  padding: 32px 28px;
+}
