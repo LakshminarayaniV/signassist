@@ -1,0 +1,18 @@
+[Unit]
+Description=SignAssist Django REST API (Gunicorn)
+After=network.target postgresql.service
+
+[Service]
+Type=notify
+User=signassist
+Group=signassist
+WorkingDirectory=/opt/signassist/backend
+EnvironmentFile=/etc/signassist/backend.env
+ExecStart=/opt/signassist/venv/bin/gunicorn -c /opt/signassist/deploy/gunicorn.conf.py config.wsgi:application
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

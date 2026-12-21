@@ -1,0 +1,18 @@
+[Unit]
+Description=SignAssist Outbox Processor Worker
+After=network.target postgresql.service signassist-api.service
+
+[Service]
+Type=simple
+User=signassist
+Group=signassist
+WorkingDirectory=/opt/signassist/backend
+EnvironmentFile=/etc/signassist/backend.env
+ExecStart=/opt/signassist/venv/bin/python manage.py process_outbox --batch-size 50 --poll-interval 2.0
+Restart=always
+RestartSec=10
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

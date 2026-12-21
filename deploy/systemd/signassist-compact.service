@@ -1,0 +1,13 @@
+[Unit]
+Description=SignAssist Tombstone Compaction Job
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=signassist
+Group=signassist
+WorkingDirectory=/opt/signassist/backend
+EnvironmentFile=/etc/signassist/backend.env
+ExecStart=/opt/signassist/venv/bin/python manage.py compact_tombstones --retention-days 30
+NoNewPrivileges=yes
+PrivateTmp=yes

@@ -1,0 +1,22 @@
+# SignAssist Phase 2 — Backend Dependencies
+# Python 3.11+
+
+# Core framework
+Django==5.2.12
+djangorestframework==3.18.3
+
+# Authentication
+djangorestframework-simplejwt==5.5.1
+PyJWT==2.15.1
+
+# Database
+psycopg2-binary==2.9.13
+
+# Environment variables
+python-dotenv==1.2.2
+
+# CORS
+django-cors-headers==4.9.0
+
+# ASGI server (for production)
+gunicorn==25.3.0

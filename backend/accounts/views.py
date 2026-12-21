@@ -1,0 +1,240 @@
+from datetime import timedelta
+from urllib.parse import quote
+
+from django.conf import settings
+from django.core.mail import send_mail
+from django.db import transaction
+from rest_framework import generics, permissions, status
+from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.views import APIView
+from rest_framework_simplejwt.token_blacklist.models import (
+    BlacklistedToken,
+    OutstandingToken,
+)
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+
+from .models import AccountActionToken, User
+from .serializers import (
+    EmailVerificationSerializer,
+    ForgotPasswordSerializer,
+    PublicRegisterSerializer,
+    ResendVerificationSerializer,
+    ResetPasswordSerializer,
+    UserProfileSerializer,
+    VerifiedTokenObtainPairSerializer,
+    VerifiedTokenRefreshSerializer,
+)
+
+
+def _send_verification_email(user: User, raw_token: str) -> None:
+    base_url = getattr(settings, "FRONTEND_BASE_URL", "http://127.0.0.1:5173").rstrip("/")
+    verify_url = f"{base_url}/verify-email?token={quote(raw_token)}"
+    send_mail(
+        subject="Verify your SignAssist email address",
+        message=(
+            f"Welcome to SignAssist!\n\n"
+            f"Please verify your email address by opening the link below:\n"
+            f"{verify_url}\n\n"
+            f"This link expires in 24 hours."
+        ),
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[user.email],
+        fail_silently=False,
+    )
+
+
+def _send_password_reset_email(user: User, raw_token: str) -> None:
+    base_url = getattr(settings, "FRONTEND_BASE_URL", "http://127.0.0.1:5173").rstrip("/")
+    reset_url = f"{base_url}/reset-password?token={quote(raw_token)}"
+    send_mail(
+        subject="Reset your SignAssist password",
+        message=(
+            f"We received a request to reset your SignAssist password.\n\n"
+            f"Open the link below to set a new password:\n"
+            f"{reset_url}\n\n"
+            f"This link expires in 1 hour. If you did not request this, you can ignore this email."
+        ),
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[user.email],
+        fail_silently=False,
+    )
+
+
+class UserProfileView(generics.RetrieveUpdateAPIView):
+    serializer_class = UserProfileSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    http_method_names = ["get", "patch", "head", "options"]
+
+    def get_object(self):
+        return self.request.user
+
+
+class VerifiedTokenObtainPairView(TokenObtainPairView):
+    serializer_class = VerifiedTokenObtainPairSerializer
+
+
+class VerifiedTokenRefreshView(TokenRefreshView):
+    serializer_class = VerifiedTokenRefreshSerializer
+
+
+class PublicRegisterView(APIView):
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "register"
+
+    def post(self, request):
+        serializer = PublicRegisterSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        with transaction.atomic():
+            user = User.objects.create_user(
+                email=data["email"],
+                password=data["password"],
+                display_name=data.get("display_name", ""),
+                email_verified=False,
+                is_active=True,
+                is_staff=False,
+                is_superuser=False,
+            )
+            raw_token, _ = AccountActionToken.issue_token(
+                user=user,
+                purpose=AccountActionToken.PURPOSE_VERIFY_EMAIL,
+                ttl=timedelta(hours=24),
+            )
+        _send_verification_email(user, raw_token)
+        return Response(
+            {
+                "detail": "Registration successful. Please check your email to verify your account.",
+                "email": user.email,
+                "email_verified": False,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class VerifyEmailView(APIView):
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "verify_email"
+
+    def post(self, request):
+        serializer = EmailVerificationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        raw_token = serializer.validated_data["token"]
+
+        with transaction.atomic():
+            token_obj = AccountActionToken.consume_token(
+                raw_token=raw_token,
+                purpose=AccountActionToken.PURPOSE_VERIFY_EMAIL,
+            )
+            if token_obj is None:
+                return Response(
+                    {"detail": "Invalid or expired verification token."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            user = token_obj.user
+            if not user.email_verified:
+                user.email_verified = True
+                user.save(update_fields=["email_verified"])
+
+        return Response(
+            {"detail": "Email verified successfully. You may now log in."},
+            status=status.HTTP_200_OK,
+        )
+
+
+class ResendVerificationView(APIView):
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "resend_verification"
+
+    def post(self, request):
+        serializer = ResendVerificationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data["email"]
+
+        user = User.objects.filter(email__iexact=email, is_active=True).first()
+        if user is not None and not user.email_verified:
+            raw_token, _ = AccountActionToken.issue_token(
+                user=user,
+                purpose=AccountActionToken.PURPOSE_VERIFY_EMAIL,
+                ttl=timedelta(hours=24),
+            )
+            _send_verification_email(user, raw_token)
+
+        return Response(
+            {
+                "detail": (
+                    "If an unverified account exists for that email, "
+                    "a new verification link has been sent."
+                )
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class ForgotPasswordView(APIView):
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "forgot_password"
+
+    def post(self, request):
+        serializer = ForgotPasswordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data["email"]
+
+        user = User.objects.filter(email__iexact=email, is_active=True).first()
+        if user is not None:
+            raw_token, _ = AccountActionToken.issue_token(
+                user=user,
+                purpose=AccountActionToken.PURPOSE_RESET_PASSWORD,
+                ttl=timedelta(hours=1),
+            )
+            _send_password_reset_email(user, raw_token)
+
+        return Response(
+            {
+                "detail": (
+                    "If an account exists for that email, "
+                    "a password reset link has been sent."
+                )
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class ResetPasswordView(APIView):
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "reset_password"
+
+    def post(self, request):
+        serializer = ResetPasswordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        raw_token = serializer.validated_data["token"]
+        new_password = serializer.validated_data["new_password"]
+
+        with transaction.atomic():
+            token_obj = AccountActionToken.consume_token(
+                raw_token=raw_token,
+                purpose=AccountActionToken.PURPOSE_RESET_PASSWORD,
+            )
+            if token_obj is None:
+                return Response(
+                    {"detail": "Invalid or expired password reset token."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            user = token_obj.user
+            user.set_password(new_password)
+            user.save(update_fields=["password"])
+
+            # Invalidate all existing refresh tokens for this user
+            for outstanding in OutstandingToken.objects.filter(user=user):
+                BlacklistedToken.objects.get_or_create(token=outstanding)
+
+        return Response(
+            {"detail": "Password has been reset successfully. Please log in with your new password."},
+            status=status.HTTP_200_OK,
+        )

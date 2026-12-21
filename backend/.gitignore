@@ -1,0 +1,28 @@
+# SignAssist Backend
+# Git ignore file for the backend directory
+
+# Environment files — NEVER commit real credentials
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+
+# Django
+staticfiles/
+media/
+*.log
+db.sqlite3
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp

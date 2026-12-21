@@ -1,0 +1,13 @@
+[Unit]
+Description=SignAssist Coordinated Encrypted Backup Job
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=signassist
+Group=signassist
+WorkingDirectory=/opt/signassist
+EnvironmentFile=/etc/signassist/backend.env
+ExecStart=/opt/signassist/venv/bin/python deploy/scripts/backup_coordinated.py --media-root /var/lib/signassist/media --output-dir /var/backups/signassist --retain-days 14
+NoNewPrivileges=yes
+PrivateTmp=yes

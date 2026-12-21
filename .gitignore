@@ -1,0 +1,68 @@
+# SignAssist Root .gitignore
+# Prevents committing secrets, local databases, model artifacts, build outputs, and caches.
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+!.env.production.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local SQLite databases & backups
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+signassist_backup_*.db
+
+# Local trained models & user data
+*.pkl
+*.npz
+signassist/models/
+!signassist/models/.gitkeep
+signassist/user_*/
+
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+venv/
+.venv/
+env/
+.pytest_cache/
+
+# Django static/media
+backend/staticfiles/
+backend/media/
+*.log
+
+# PyInstaller & Inno Setup build/installer outputs
+build/
+dist/
+dist_installer/
+signassist/build/
+signassist/dist/
+signassist/packaging/dist_installer/
+*.spec.bak
+
+# Frontend dependencies & build
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+!frontend/.env.production.example
+
+# IDE & OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
