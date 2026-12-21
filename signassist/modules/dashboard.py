@@ -131,7 +131,7 @@ class DashboardFrame(ctk.CTkFrame):
         self.card_gesture = self._create_card(
             "Detected Gesture",
             "None",
-            text_color="#1f538d"
+            text_color="#7c3aed"
         )
 
         self.card_action = self._create_card(

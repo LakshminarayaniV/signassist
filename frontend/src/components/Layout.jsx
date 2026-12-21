@@ -3,11 +3,57 @@ import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 const NAV_ITEMS = [
-  { to: "/", label: "Overview", end: true },
-  { to: "/get-started", label: "Get Started" },
-  { to: "/gestures", label: "Gestures & Mappings" },
-  { to: "/devices", label: "Devices" },
-  { to: "/models", label: "Models" },
+  {
+    to: "/",
+    label: "Overview",
+    end: true,
+    icon: (
+      <svg className="sa-nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+        <rect x="3" y="3" width="6" height="6" rx="1.5" />
+        <rect x="11" y="3" width="6" height="6" rx="1.5" />
+        <rect x="3" y="11" width="6" height="6" rx="1.5" />
+        <rect x="11" y="11" width="6" height="6" rx="1.5" />
+      </svg>
+    ),
+  },
+  {
+    to: "/get-started",
+    label: "Get Started",
+    icon: (
+      <svg className="sa-nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+        <path d="M10 3v14M3 10h14" strokeLinecap="round" />
+      </svg>
+    ),
+  },
+  {
+    to: "/gestures",
+    label: "Gestures & Mappings",
+    icon: (
+      <svg className="sa-nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+        <path d="M7 10V5.5a1.5 1.5 0 0 1 3 0V10m0-3.5a1.5 1.5 0 0 1 3 0V10m0-2a1.5 1.5 0 0 1 3 0v4.5a4.5 4.5 0 0 1-9 0V9a1.5 1.5 0 0 1 3 0" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
+  },
+  {
+    to: "/devices",
+    label: "Devices",
+    icon: (
+      <svg className="sa-nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+        <rect x="3" y="4" width="14" height="10" rx="1.5" />
+        <path d="M7 17h6M10 14v3" strokeLinecap="round" />
+      </svg>
+    ),
+  },
+  {
+    to: "/models",
+    label: "Models",
+    icon: (
+      <svg className="sa-nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+        <path d="M10 2.5 16.5 6v8L10 17.5 3.5 14V6L10 2.5Z" strokeLinejoin="round" />
+        <path d="M3.5 6 10 9.5 16.5 6M10 9.5v8" strokeLinejoin="round" />
+      </svg>
+    ),
+  },
 ];
 
 export default function Layout() {
@@ -49,7 +95,8 @@ export default function Layout() {
               className={({ isActive }) => `sa-nav-link ${isActive ? "active" : ""}`}
               onClick={() => setNavOpen(false)}
             >
-              {item.label}
+              {item.icon}
+              <span>{item.label}</span>
             </NavLink>
           ))}
         </nav>

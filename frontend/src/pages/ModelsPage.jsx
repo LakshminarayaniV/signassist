@@ -92,6 +92,15 @@ export default function ModelsPage() {
 
   return (
     <>
+      <div className="sa-page-header">
+        <div>
+          <h2 className="sa-card-title" style={{ fontSize: 20 }}>KNN Model Artifacts</h2>
+          <p className="sa-page-subtitle">
+            Inspect, validate, and activate cloud-synced NPZ gesture models.
+          </p>
+        </div>
+      </div>
+
       <FeedbackBanner
         type={feedback.type}
         message={feedback.message}

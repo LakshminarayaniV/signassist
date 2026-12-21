@@ -88,6 +88,15 @@ export default function DevicesPage() {
 
   return (
     <>
+      <div className="sa-page-header">
+        <div>
+          <h2 className="sa-card-title" style={{ fontSize: 20 }}>Device Management</h2>
+          <p className="sa-page-subtitle">
+            Manage linked Windows installations, HMAC credentials, and sync cursors.
+          </p>
+        </div>
+      </div>
+
       <FeedbackBanner
         type={feedback.type}
         message={feedback.message}

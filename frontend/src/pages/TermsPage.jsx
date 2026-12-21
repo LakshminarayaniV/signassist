@@ -31,7 +31,7 @@ export default function TermsPage() {
           </p>
           <p style={{ margin: 0 }}>
             <strong>4. Support Contact:</strong> Questions regarding these terms may be sent to{" "}
-            <code>[SUPPORT EMAIL TO BE ADDED BEFORE PUBLIC LAUNCH]</code>.
+            <code>{import.meta.env.VITE_SUPPORT_EMAIL || "Support email not configured"}</code>.
           </p>
         </div>
 

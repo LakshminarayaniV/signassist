@@ -157,7 +157,7 @@ export default function RegisterPage() {
           <p style={{ margin: "0 0 6px" }}>
             Already have an account? <Link to="/login">Sign in</Link>
           </p>
-          <p style={{ margin: 0 }}>
+          <p className="sa-auth-trust" style={{ marginBottom: 0 }}>
             Need a new verification link? <Link to="/verify-email">Verify email</Link>
           </p>
         </div>

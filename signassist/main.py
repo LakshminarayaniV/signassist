@@ -500,8 +500,8 @@ class SignAssistApp(ctk.CTk):
 
                     btn.configure(
                         fg_color=[
-                            "#3a7ebf",
-                            "#1f538d"
+                            "#7c3aed",
+                            "#6d28d9"
                         ]
                     )
 
@@ -509,8 +509,8 @@ class SignAssistApp(ctk.CTk):
 
                     btn.configure(
                         fg_color=[
-                            "#3B8ED0",
-                            "#1F6AA5"
+                            "#1e293b",
+                            "#0f172a"
                         ]
                     )
 

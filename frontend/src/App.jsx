@@ -9,6 +9,9 @@ import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import PrivacyPage from "./pages/PrivacyPage";
 import TermsPage from "./pages/TermsPage";
+import LandingPage from "./pages/LandingPage";
+import DesktopAppPage from "./pages/DesktopAppPage";
+import TutorialsPage from "./pages/TutorialsPage";
 import DashboardPage from "./pages/DashboardPage";
 import GesturesPage from "./pages/GesturesPage";
 import DevicesPage from "./pages/DevicesPage";
@@ -28,6 +31,9 @@ function ProtectedRoutes() {
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
+        <Route path="/home" element={<LandingPage />} />
+        <Route path="/desktop-app" element={<DesktopAppPage />} />
+        <Route path="/tutorials" element={<TutorialsPage />} />
         <Route path="*" element={<LoginPage />} />
       </Routes>
     );

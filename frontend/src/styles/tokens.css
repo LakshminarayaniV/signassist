@@ -1,7 +1,7 @@
 :root {
-  --bg-page: #f4f6f9;
+  --bg-page: #f5f3ff;
   --bg-surface: #ffffff;
-  --bg-subtle: #eef2f6;
+  --bg-subtle: #ede9fe;
   --bg-sidebar: #0f172a;
   --text-primary: #0f172a;
   --text-secondary: #475569;
@@ -9,9 +9,9 @@
   --text-inverse: #f8fafc;
   --border: #e2e8f0;
   --border-strong: #cbd5e1;
-  --brand: #2563eb;
-  --brand-hover: #1d4ed8;
-  --brand-soft: #eff6ff;
+  --brand: #7c3aed;
+  --brand-hover: #6d28d9;
+  --brand-soft: #f3e8ff;
   --success: #15803d;
   --success-soft: #dcfce7;
   --warning: #b45309;
@@ -114,11 +114,29 @@ textarea {
 .sa-nav-link {
   display: flex;
   align-items: center;
+  gap: 10px;
   padding: 10px 12px;
   border-radius: var(--radius-sm);
   color: #cbd5e1;
   font-size: 14px;
   font-weight: 500;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sa-nav-link:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+.sa-nav-icon {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.sa-nav-link.active .sa-nav-icon {
+  opacity: 1;
 }
 
 .sa-nav-link:hover {
@@ -554,4 +572,46 @@ textarea {
   .sa-stats-grid {
     grid-template-columns: 1fr;
   }
+}
+
+
+/* Stage 6.3 SaaS UI Polish */
+.sa-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.sa-page-subtitle {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.sa-auth-trust {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.sa-card {
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.sa-card:hover {
+  border-color: var(--border-strong);
+}
+
+.sa-btn {
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.sa-btn:active:not(:disabled) {
+  transform: translateY(1px);
 }

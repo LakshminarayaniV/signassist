@@ -119,7 +119,7 @@ export default function LoginPage() {
             {" · "}
             <Link to="/terms">Terms of Use</Link>
           </p>
-          <p style={{ margin: 0 }}>
+          <p className="sa-auth-trust" style={{ marginBottom: 0 }}>
             Tokens stay in memory only and are cleared automatically when you
             close or refresh this tab (refreshing requires signing in again).
           </p>

@@ -17,6 +17,9 @@ export default function PrivacyPage() {
               Free, privacy-first gesture recognition &amp; cloud sync
             </span>
           </div>
+          <span className="sa-badge sa-badge-brand" style={{ marginLeft: "auto" }}>
+            Privacy-First
+          </span>
         </div>
 
         <div style={{ display: "grid", gap: 12, fontSize: 13.5, color: "var(--text-secondary)", lineHeight: 1.6 }}>
@@ -31,7 +34,7 @@ export default function PrivacyPage() {
           </p>
           <p style={{ margin: 0 }}>
             <strong>4. Support Contact:</strong> For privacy or account deletion requests, contact{" "}
-            <code>[SUPPORT EMAIL TO BE ADDED BEFORE PUBLIC LAUNCH]</code>.
+            <code>{import.meta.env.VITE_SUPPORT_EMAIL || "Support email not configured"}</code>.
           </p>
         </div>
 
