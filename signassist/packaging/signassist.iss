@@ -4,10 +4,10 @@
 
 #define MyAppName "SignAssist"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.0"
+  #define MyAppVersion "1.0.1"
 #endif
 #define MyAppPublisher "SignAssist"
-#define MyAppURL "https://app.yourdomain.example"
+#define MyAppURL "https://signassist.pages.dev"
 #define MyAppExeName "SignAssist.exe"
 
 [Setup]
