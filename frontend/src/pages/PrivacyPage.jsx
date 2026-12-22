@@ -22,20 +22,32 @@ export default function PrivacyPage() {
           </span>
         </div>
 
-        <div style={{ display: "grid", gap: 12, fontSize: 13.5, color: "var(--text-secondary)", lineHeight: 1.6 }}>
-          <p style={{ margin: 0 }}>
-            <strong>1. Data We Collect:</strong> When you create a SignAssist cloud account, we store your email address, optional display name, hashed password, linked device metadata, and the gesture definitions, action mappings, and trained KNN model artifacts you choose to sync.
-          </p>
-          <p style={{ margin: 0 }}>
-            <strong>2. Camera &amp; Local Processing:</strong> Webcam video and real-time hand-landmark recognition run locally on your Windows device. SignAssist does not upload raw webcam video streams.
-          </p>
-          <p style={{ margin: 0 }}>
-            <strong>3. Security &amp; Retention:</strong> Passwords and verification/reset tokens are stored using cryptographic hashes. Browser JWTs remain in memory only.
-          </p>
-          <p style={{ margin: 0 }}>
-            <strong>4. Support Contact:</strong> For privacy or account deletion requests, contact{" "}
-            <code>{import.meta.env.VITE_SUPPORT_EMAIL || "Support email not configured"}</code>.
-          </p>
+        <div className="sa-accordion">
+          <details open>
+            <summary>1. Data We Collect</summary>
+            <p>
+              When you create a SignAssist cloud account, we store your email address, optional display name, hashed password, linked device metadata, and the gesture definitions, action mappings, and trained KNN model artifacts you choose to sync.
+            </p>
+          </details>
+          <details>
+            <summary>2. Camera &amp; Local Processing</summary>
+            <p>
+              Webcam video and real-time hand-landmark recognition run locally on your Windows device. SignAssist does not upload raw webcam video streams.
+            </p>
+          </details>
+          <details>
+            <summary>3. Security &amp; Retention</summary>
+            <p>
+              Passwords and verification/reset tokens are stored using cryptographic hashes. Browser JWTs remain in memory only.
+            </p>
+          </details>
+          <details>
+            <summary>4. Support Contact</summary>
+            <p>
+              For privacy or account deletion requests, contact{" "}
+              <code>{import.meta.env.VITE_SUPPORT_EMAIL || "Support email not configured"}</code>.
+            </p>
+          </details>
         </div>
 
         <div className="sa-card-subtitle" style={{ marginTop: 20, textAlign: "center" }}>

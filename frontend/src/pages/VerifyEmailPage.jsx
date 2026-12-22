@@ -93,18 +93,19 @@ export default function VerifyEmailPage() {
   return (
     <div className="sa-login-screen">
       <div className="sa-login-card">
-        <div className="sa-brand" style={{ padding: 0, marginBottom: 20 }}>
-          <div className="sa-brand-mark" aria-hidden="true">
-            S
+        <div style={{ textAlign: "center", marginBottom: 20 }}>
+          <div className="sa-auth-icon-circle" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="2" y="4" width="20" height="16" rx="2" />
+              <path d="m22 7-10 6L2 7" />
+            </svg>
           </div>
-          <div>
-            <h1 className="sa-brand-title" style={{ margin: 0, fontSize: 20 }}>
-              Verify Email
-            </h1>
-            <span className="sa-brand-sub" style={{ color: "#64748b" }}>
-              Confirm your email address to activate your SignAssist account.
-            </span>
-          </div>
+          <h1 className="sa-brand-title" style={{ margin: "0 0 6px", fontSize: 22 }}>
+            Verify Email
+          </h1>
+          <span className="sa-brand-sub" style={{ color: "#64748b", fontSize: 13.5 }}>
+            Confirm your email address to activate your SignAssist account.
+          </span>
         </div>
 
         <div style={{ display: "grid", gap: 10, marginBottom: 14 }}>

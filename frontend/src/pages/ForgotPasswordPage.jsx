@@ -34,18 +34,19 @@ export default function ForgotPasswordPage() {
   return (
     <div className="sa-login-screen">
       <div className="sa-login-card">
-        <div className="sa-brand" style={{ padding: 0, marginBottom: 20 }}>
-          <div className="sa-brand-mark" aria-hidden="true">
-            S
+        <div style={{ textAlign: "center", marginBottom: 20 }}>
+          <div className="sa-auth-icon-circle" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="4" y="11" width="16" height="10" rx="2" />
+              <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+            </svg>
           </div>
-          <div>
-            <h1 className="sa-brand-title" style={{ margin: 0, fontSize: 20 }}>
-              Forgot Password
-            </h1>
-            <span className="sa-brand-sub" style={{ color: "#64748b" }}>
-              Enter your email address to receive a password reset link.
-            </span>
-          </div>
+          <h1 className="sa-brand-title" style={{ margin: "0 0 6px", fontSize: 22 }}>
+            Forgot Password
+          </h1>
+          <span className="sa-brand-sub" style={{ color: "#64748b", fontSize: 13.5 }}>
+            Enter your email address to receive a password reset link.
+          </span>
         </div>
 
         <div style={{ display: "grid", gap: 10, marginBottom: 14 }}>

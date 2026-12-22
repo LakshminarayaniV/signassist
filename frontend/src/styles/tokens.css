@@ -701,3 +701,115 @@ textarea {
   background: rgba(255, 255, 255, 0.16);
   color: #ffffff;
 }
+
+/* Reference UI Showcase Components */
+.sa-auth-icon-circle {
+  width: 72px;
+  height: 72px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  display: grid;
+  place-items: center;
+  margin: 0 auto 16px;
+}
+
+.sa-kpi-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 18px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.sa-icon-tile {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+}
+
+.sa-icon-purple { background: #ede9fe; color: #7c3aed; }
+.sa-icon-blue   { background: #e0f2fe; color: #0284c7; }
+.sa-icon-green  { background: #dcfce7; color: #16a34a; }
+.sa-icon-orange { background: #ffedd5; color: #ea580c; }
+
+.sa-progress-ring {
+  width: 112px;
+  height: 112px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  margin: 8px auto;
+}
+
+.sa-progress-ring-inner {
+  width: 86px;
+  height: 86px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.sa-step-list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sa-step-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.sa-step-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.sa-accordion {
+  display: grid;
+  gap: 10px;
+}
+
+.sa-accordion details {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  background: var(--bg-surface);
+}
+
+.sa-accordion summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.sa-accordion details p {
+  margin: 10px 0 0;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}

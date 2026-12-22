@@ -47,7 +47,38 @@ class DashboardFrame(ctk.CTkFrame):
 
         self.grid_columnconfigure(0, weight=3)
         self.grid_columnconfigure(1, weight=2)
-        self.grid_rowconfigure(0, weight=1)
+        self.grid_rowconfigure(0, weight=0)
+        self.grid_rowconfigure(1, weight=1)
+
+        # ---------------------------------------------------------
+        # WELCOME BANNER (Reference Desktop UI)
+        # ---------------------------------------------------------
+
+        self.welcome_banner = ctk.CTkFrame(
+            self,
+            corner_radius=12,
+            fg_color=("#ede9fe", "#2e1065")
+        )
+        self.welcome_banner.grid(
+            row=0,
+            column=0,
+            columnspan=2,
+            padx=15,
+            pady=(15, 0),
+            sticky="ew"
+        )
+        ctk.CTkLabel(
+            self.welcome_banner,
+            text=f"Welcome back, {self.user['username']}!",
+            font=ctk.CTkFont(size=20, weight="bold"),
+            text_color=("#1e1b4b", "#f5f3ff")
+        ).pack(anchor="w", padx=18, pady=(12, 2))
+        ctk.CTkLabel(
+            self.welcome_banner,
+            text="Control your computer with simple hand gestures",
+            font=ctk.CTkFont(size=12),
+            text_color=("#475569", "#cbd5e1")
+        ).pack(anchor="w", padx=18, pady=(0, 12))
 
         # ---------------------------------------------------------
         # CAMERA
@@ -59,12 +90,26 @@ class DashboardFrame(ctk.CTkFrame):
         )
 
         self.cam_frame.grid(
-            row=0,
+            row=1,
             column=0,
             padx=15,
             pady=15,
             sticky="nsew"
         )
+
+        cam_hdr = ctk.CTkFrame(self.cam_frame, fg_color="transparent")
+        cam_hdr.pack(fill="x", padx=14, pady=(12, 0))
+        ctk.CTkLabel(
+            cam_hdr,
+            text="Live Gesture Detection",
+            font=ctk.CTkFont(size=15, weight="bold")
+        ).pack(side="left")
+        ctk.CTkLabel(
+            cam_hdr,
+            text="● Real-Time",
+            font=ctk.CTkFont(size=12, weight="bold"),
+            text_color="#16a34a"
+        ).pack(side="right")
 
         self.cam_label = ctk.CTkLabel(
             self.cam_frame,
@@ -89,7 +134,7 @@ class DashboardFrame(ctk.CTkFrame):
         )
 
         self.stats_panel.grid(
-            row=0,
+            row=1,
             column=1,
             padx=15,
             pady=15,

@@ -19,20 +19,32 @@ export default function TermsPage() {
           </div>
         </div>
 
-        <div style={{ display: "grid", gap: 12, fontSize: 13.5, color: "var(--text-secondary)", lineHeight: 1.6 }}>
-          <p style={{ margin: 0 }}>
-            <strong>1. Free Service:</strong> SignAssist is provided free of charge for personal and accessibility gesture-control workflows.
-          </p>
-          <p style={{ margin: 0 }}>
-            <strong>2. Acceptable Use:</strong> You agree not to abuse registration, verification, or synchronization endpoints, attempt unauthorized access to other users&apos; data, or upload malformed artifacts.
-          </p>
-          <p style={{ margin: 0 }}>
-            <strong>3. Availability:</strong> The Windows desktop application operates offline-first. Cloud synchronization is provided on a best-effort basis without warranty.
-          </p>
-          <p style={{ margin: 0 }}>
-            <strong>4. Support Contact:</strong> Questions regarding these terms may be sent to{" "}
-            <code>{import.meta.env.VITE_SUPPORT_EMAIL || "Support email not configured"}</code>.
-          </p>
+        <div className="sa-accordion">
+          <details open>
+            <summary>1. Free Service</summary>
+            <p>
+              SignAssist is provided free of charge for personal and accessibility gesture-control workflows.
+            </p>
+          </details>
+          <details>
+            <summary>2. Acceptable Use</summary>
+            <p>
+              You agree not to abuse registration, verification, or synchronization endpoints, attempt unauthorized access to other users&apos; data, or upload malformed artifacts.
+            </p>
+          </details>
+          <details>
+            <summary>3. Availability</summary>
+            <p>
+              The Windows desktop application operates offline-first. Cloud synchronization is provided on a best-effort basis without warranty.
+            </p>
+          </details>
+          <details>
+            <summary>4. Support Contact</summary>
+            <p>
+              Questions regarding these terms may be sent to{" "}
+              <code>{import.meta.env.VITE_SUPPORT_EMAIL || "Support email not configured"}</code>.
+            </p>
+          </details>
         </div>
 
         <div className="sa-card-subtitle" style={{ marginTop: 20, textAlign: "center" }}>

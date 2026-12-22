@@ -121,9 +121,45 @@ export default function DashboardPage() {
   const onlineDevices = devices.filter((d) => d.connection_status === "online");
   const activeMappings = mappings.filter((m) => m.is_active);
   const gestureNameById = Object.fromEntries(gestures.map((g) => [g.id, g.name]));
+  const lastSeenDates = devices
+    .map((d) => d.last_seen_at)
+    .filter(Boolean)
+    .sort()
+    .reverse();
+  const latestSyncAt = lastSeenDates[0] || null;
+  const profileChecks = [
+    Boolean(user?.email_verified !== false),
+    Boolean(user?.display_name),
+    devices.length > 0,
+    gestures.length > 0,
+    Boolean(activeModel),
+  ];
+  const profilePct = Math.round(
+    (profileChecks.filter(Boolean).length / profileChecks.length) * 100
+  );
 
   return (
     <>
+      <div className="sa-page-header" style={{ marginBottom: 16 }}>
+        <div>
+          <h2 className="sa-card-title" style={{ fontSize: 22, margin: 0 }}>
+            Welcome back{user?.display_name ? `, ${user.display_name}` : ""}!
+          </h2>
+          <p className="sa-page-subtitle">
+            {latestSyncAt
+              ? `Last device activity: ${formatDateTime(latestSyncAt)}`
+              : "Connect your Windows desktop app to start syncing."}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="sa-btn sa-btn-secondary sa-btn-sm"
+          onClick={loadOverview}
+        >
+          Refresh Workspace
+        </button>
+      </div>
+
       <FeedbackBanner
         type={feedback.type}
         message={feedback.message}
@@ -131,17 +167,23 @@ export default function DashboardPage() {
       />
 
       <section className="sa-stats-grid" aria-label="Account summary metrics">
-        <div className="sa-stat-card">
+        <div className="sa-kpi-card">
+          <div className="sa-icon-tile sa-icon-purple" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M18 11V6a2 2 0 0 0-4 0v5m0-4V4a2 2 0 0 0-4 0v7m0-5a2 2 0 0 0-4 0v8a6 6 0 0 0 12 0v-3a2 2 0 0 0-2-2Z" />
+            </svg>
+          </div>
           <div className="sa-stat-label">Registered Gestures</div>
           <div className="sa-stat-value">{gestures.length}</div>
-          <div className="sa-stat-hint">Synced across linked devices</div>
+          <div className="sa-stat-hint">{activeMappings.length} active mappings</div>
         </div>
-        <div className="sa-stat-card">
-          <div className="sa-stat-label">Active Mappings</div>
-          <div className="sa-stat-value">{activeMappings.length}</div>
-          <div className="sa-stat-hint">{mappings.length} total configured</div>
-        </div>
-        <div className="sa-stat-card">
+        <div className="sa-kpi-card">
+          <div className="sa-icon-tile sa-icon-blue" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="2" y="3" width="20" height="14" rx="2" />
+              <path d="M8 21h8M12 17v4" />
+            </svg>
+          </div>
           <div className="sa-stat-label">Connected Devices</div>
           <div className="sa-stat-value">{activeDevices.length}</div>
           <div className="sa-stat-hint">
@@ -150,15 +192,46 @@ export default function DashboardPage() {
               : `${devices.length} total registered`}
           </div>
         </div>
-        <div className="sa-stat-card">
+        <div className="sa-kpi-card">
+          <div className="sa-icon-tile sa-icon-green" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z" />
+              <path d="m3 7 9 5 9-5M12 12v10" />
+            </svg>
+          </div>
           <div className="sa-stat-label">Active KNN Model</div>
-          <div className="sa-stat-value" style={{ fontSize: 18, marginTop: 10 }}>
+          <div className="sa-stat-value" style={{ fontSize: 18 }}>
             {activeModel ? activeModel.pipeline_version : "None active"}
           </div>
           <div className="sa-stat-hint">
             {activeModel
               ? `${activeModel.n_classes} classes · ${activeModel.n_samples} samples`
               : "Validate & activate a trained model"}
+          </div>
+        </div>
+        <div className="sa-kpi-card">
+          <div className="sa-icon-tile sa-icon-orange" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" />
+            </svg>
+          </div>
+          <div className="sa-stat-label">Profile Complete</div>
+          <div
+            className="sa-progress-ring"
+            style={{
+              width: 64,
+              height: 64,
+              background: `conic-gradient(var(--brand) ${profilePct}%, var(--bg-subtle) 0)`,
+              margin: "2px auto",
+            }}
+          >
+            <div className="sa-progress-ring-inner" style={{ width: 48, height: 48, fontSize: 13 }}>
+              {profilePct}%
+            </div>
+          </div>
+          <div className="sa-stat-hint">
+            {profileChecks.filter(Boolean).length}/{profileChecks.length} milestones
           </div>
         </div>
       </section>
