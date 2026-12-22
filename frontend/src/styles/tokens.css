@@ -653,3 +653,51 @@ textarea {
 .sa-auth-form-pane {
   padding: 32px 28px;
 }
+
+/* ChatGPT-style Collapsible Sidebar & Dark Mode */
+[data-theme="dark"] {
+  --bg-page: #0b1120;
+  --bg-surface: #111827;
+  --bg-subtle: #1e293b;
+  --bg-sidebar: #090d16;
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --border: #1e293b;
+  --border-strong: #334155;
+}
+
+.sa-sidebar {
+  transition: width 0.2s ease, padding 0.2s ease;
+}
+
+.sa-sidebar.collapsed {
+  width: 72px;
+  padding: 20px 10px;
+}
+
+.sa-sidebar.collapsed .sa-brand-text,
+.sa-sidebar.collapsed .sa-nav-label,
+.sa-sidebar.collapsed .sa-user-chip {
+  display: none;
+}
+
+.sa-sidebar.collapsed .sa-nav-link {
+  justify-content: center;
+  padding: 10px;
+}
+
+.sa-collapse-btn {
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.sa-collapse-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}

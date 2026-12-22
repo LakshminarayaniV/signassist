@@ -47,6 +47,8 @@ function ProtectedRoutes() {
         <Route path="/devices" element={<DevicesPage />} />
         <Route path="/models" element={<ModelsPage />} />
         <Route path="/get-started" element={<GetStartedPage />} />
+        <Route path="/tutorials" element={<TutorialsPage />} />
+        <Route path="/desktop-app" element={<DesktopAppPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

@@ -33,7 +33,7 @@ class CloudSyncPanel(ctk.CTkFrame):
         self.entry_url.pack(anchor="w", padx=15, pady=4)
 
         self.entry_email = ctk.CTkEntry(
-            self, placeholder_text="Cloud Email (admin-provisioned)", width=320
+            self, placeholder_text="Cloud Email", width=320
         )
         self.entry_email.pack(anchor="w", padx=15, pady=4)
 
@@ -73,7 +73,12 @@ class CloudSyncPanel(ctk.CTkFrame):
     def refresh_status(self, feedback_message: str = None, feedback_color: str = None):
         snap = self.sync_coordinator.get_status_snapshot(self.user["id"])
         label = snap.get("status_message") or snap["sync_status"]
-        status_text = f"Status: {label} | Pending Outbox: {snap['pending_outbox']}"
+        last_pull = snap.get("last_pull_at") or "Never"
+        last_push = snap.get("last_push_at") or "Never"
+        status_text = (
+            f"Status: {label} | Pending Outbox: {snap['pending_outbox']}\n"
+            f"Last Pull: {last_pull} | Last Push: {last_push}"
+        )
         if snap.get("last_error"):
             status_text += f"\nDetail: {snap['last_error'][:110]}"
         elif feedback_message:

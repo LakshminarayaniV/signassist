@@ -197,15 +197,32 @@ export default function DevicesPage() {
                       v{dev.key_version} ({dev.master_key_version || "v1"})
                     </td>
                     <td>
-                      <div>{formatDateTime(dev.last_seen_at, "Never synced")}</div>
+                      <div>{formatDateTime(dev.last_seen_at, "Never seen")}</div>
+                      <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                        Last pull: {formatDateTime(dev.last_sync_pull_at, "Never synced")}
+                      </div>
                       <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
                         Registered {formatDateTime(dev.registered_at)}
                       </div>
                     </td>
                     <td>
-                      <StatusBadge tone={dev.is_active ? "success" : "danger"}>
-                        {dev.is_active ? "Active" : "Revoked"}
-                      </StatusBadge>
+                      {(() => {
+                        if (!dev.is_active || dev.connection_status === "revoked") {
+                          return <StatusBadge tone="danger">Revoked</StatusBadge>;
+                        }
+                        if (dev.connection_status === "online") {
+                          return <StatusBadge tone="success">Online</StatusBadge>;
+                        }
+                        if (dev.connection_status === "idle") {
+                          return <StatusBadge tone="warning">Idle</StatusBadge>;
+                        }
+                        return <StatusBadge tone="neutral">Offline</StatusBadge>;
+                      })()}
+                      {dev.requires_full_resync && (
+                        <div style={{ marginTop: 4 }}>
+                          <StatusBadge tone="warning">Resync Pending</StatusBadge>
+                        </div>
+                      )}
                     </td>
                     <td>
                       <div className="sa-actions-cell">

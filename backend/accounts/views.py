@@ -16,6 +16,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from .models import AccountActionToken, User
 from .serializers import (
+    ChangePasswordSerializer,
     EmailVerificationSerializer,
     ForgotPasswordSerializer,
     PublicRegisterSerializer,
@@ -236,5 +237,28 @@ class ResetPasswordView(APIView):
 
         return Response(
             {"detail": "Password has been reset successfully. Please log in with your new password."},
+            status=status.HTTP_200_OK,
+        )
+
+
+class ChangePasswordView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        serializer = ChangePasswordSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        new_password = serializer.validated_data["new_password"]
+
+        with transaction.atomic():
+            user = request.user
+            user.set_password(new_password)
+            user.save(update_fields=["password"])
+
+            # Invalidate all existing refresh tokens for this user
+            for outstanding in OutstandingToken.objects.filter(user=user):
+                BlacklistedToken.objects.get_or_create(token=outstanding)
+
+        return Response(
+            {"detail": "Password changed successfully. Please sign in again on other devices."},
             status=status.HTTP_200_OK,
         )

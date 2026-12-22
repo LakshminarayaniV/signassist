@@ -13,7 +13,11 @@ class DeviceSerializer(serializers.ModelSerializer):
     """
     Serializer for listing, retrieving, and updating devices.
     Never exposes raw secrets or secret hashes.
+    Derives `connection_status` from real authenticated activity (`last_seen_at`),
+    never marking a device online simply because it was registered previously.
     """
+
+    connection_status = serializers.SerializerMethodField()
 
     class Meta:
         model = Device
@@ -23,19 +27,37 @@ class DeviceSerializer(serializers.ModelSerializer):
             "device_type",
             "os_info",
             "is_active",
+            "connection_status",
             "key_version",
             "master_key_version",
             "registered_at",
             "last_seen_at",
+            "last_sync_pull_at",
+            "requires_full_resync",
         ]
         read_only_fields = [
             "id",
             "is_active",
+            "connection_status",
             "key_version",
             "master_key_version",
             "registered_at",
             "last_seen_at",
+            "last_sync_pull_at",
+            "requires_full_resync",
         ]
+
+    def get_connection_status(self, obj):
+        if not obj.is_active:
+            return "revoked"
+        if not obj.last_seen_at:
+            return "offline"
+        age = timezone.now() - obj.last_seen_at
+        if age <= timedelta(minutes=5):
+            return "online"
+        if age <= timedelta(hours=24):
+            return "idle"
+        return "offline"
 
 
 class DeviceRegistrationSerializer(serializers.ModelSerializer):

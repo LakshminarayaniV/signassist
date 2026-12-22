@@ -67,6 +67,13 @@ export const signassistApi = {
     });
   },
 
+  changePassword(current_password, new_password) {
+    return apiRequest("/api/v1/accounts/change-password/", {
+      method: "POST",
+      body: { current_password, new_password },
+    });
+  },
+
   register(payload) {
     return apiRequest("/api/v1/accounts/register/", {
       method: "POST",

@@ -19,6 +19,10 @@ export default function DashboardPage() {
 
   const [displayNameInput, setDisplayNameInput] = useState(user?.display_name || "");
   const [profileSaving, setProfileSaving] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [passwordSaving, setPasswordSaving] = useState(false);
   const [feedback, setFeedback] = useState({ type: "", message: "" });
 
   useEffect(() => {
@@ -73,6 +77,38 @@ export default function DashboardPage() {
     }
   };
 
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    setFeedback({ type: "", message: "" });
+    if (!currentPassword || !newPassword) {
+      setFeedback({ type: "error", message: "Please enter both your current and new password." });
+      return;
+    }
+    if (newPassword.length < 8) {
+      setFeedback({ type: "error", message: "New password must be at least 8 characters." });
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setFeedback({ type: "error", message: "New passwords do not match." });
+      return;
+    }
+    setPasswordSaving(true);
+    try {
+      const resp = await signassistApi.changePassword(currentPassword, newPassword);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmNewPassword("");
+      setFeedback({
+        type: "success",
+        message: resp?.detail || "Password changed successfully. Other sessions were invalidated.",
+      });
+    } catch (err) {
+      setFeedback({ type: "error", message: err?.message || "Could not change password." });
+    } finally {
+      setPasswordSaving(false);
+    }
+  };
+
   if (loading) {
     return <LoadingState message="Loading account overview, gestures, devices, and models..." />;
   }
@@ -82,6 +118,7 @@ export default function DashboardPage() {
   }
 
   const activeDevices = devices.filter((d) => d.is_active);
+  const onlineDevices = devices.filter((d) => d.connection_status === "online");
   const activeMappings = mappings.filter((m) => m.is_active);
   const gestureNameById = Object.fromEntries(gestures.map((g) => [g.id, g.name]));
 
@@ -107,7 +144,11 @@ export default function DashboardPage() {
         <div className="sa-stat-card">
           <div className="sa-stat-label">Connected Devices</div>
           <div className="sa-stat-value">{activeDevices.length}</div>
-          <div className="sa-stat-hint">{devices.length} total registered</div>
+          <div className="sa-stat-hint">
+            {onlineDevices.length > 0
+              ? `${onlineDevices.length} online now · ${devices.length} total`
+              : `${devices.length} total registered`}
+          </div>
         </div>
         <div className="sa-stat-card">
           <div className="sa-stat-label">Active KNN Model</div>
@@ -168,6 +209,71 @@ export default function DashboardPage() {
               disabled={profileSaving}
             >
               {profileSaving ? "Saving..." : "Save Name"}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section id="account-security" className="sa-card" aria-label="Password and Security">
+        <div className="sa-card-header">
+          <div>
+            <h2 className="sa-card-title">Password &amp; Security</h2>
+            <p className="sa-card-subtitle">
+              Changing your password invalidates refresh tokens on all other devices.
+            </p>
+          </div>
+        </div>
+        <form onSubmit={handleChangePassword} className="sa-form-grid">
+          <div className="sa-field">
+            <label htmlFor="sec-current-password" className="sa-label">
+              Current Password
+            </label>
+            <input
+              id="sec-current-password"
+              type="password"
+              className="sa-input"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              autoComplete="current-password"
+              disabled={passwordSaving}
+            />
+          </div>
+          <div className="sa-field">
+            <label htmlFor="sec-new-password" className="sa-label">
+              New Password
+            </label>
+            <input
+              id="sec-new-password"
+              type="password"
+              className="sa-input"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              autoComplete="new-password"
+              placeholder="At least 8 characters"
+              disabled={passwordSaving}
+            />
+          </div>
+          <div className="sa-field">
+            <label htmlFor="sec-confirm-password" className="sa-label">
+              Confirm New Password
+            </label>
+            <input
+              id="sec-confirm-password"
+              type="password"
+              className="sa-input"
+              value={confirmNewPassword}
+              onChange={(e) => setConfirmNewPassword(e.target.value)}
+              autoComplete="new-password"
+              disabled={passwordSaving}
+            />
+          </div>
+          <div>
+            <button
+              type="submit"
+              className="sa-btn sa-btn-secondary"
+              disabled={passwordSaving}
+            >
+              {passwordSaving ? "Updating..." : "Change Password"}
             </button>
           </div>
         </form>
