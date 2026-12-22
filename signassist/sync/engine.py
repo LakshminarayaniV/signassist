@@ -154,13 +154,19 @@ class SyncEngine:
 
             mutations = []
             for row in rows:
+                stable_ts = row["created_at"]
+                if not stable_ts:
+                    stable_ts = "1970-01-01T00:00:00+00:00"
+                elif "T" not in str(stable_ts):
+                    # Convert SQLite CURRENT_TIMESTAMP ('YYYY-MM-DD HH:MM:SS') to ISO-8601 UTC
+                    stable_ts = str(stable_ts).replace(" ", "T") + "+00:00"
                 mutations.append(
                     {
                         "mutation_id": str(row["id"]),
                         "entity_type": row["entity_type"],
                         "operation": row["operation"],
                         "entity_uuid": row["entity_uuid"],
-                        "client_timestamp": datetime.now(timezone.utc).isoformat(),
+                        "client_timestamp": str(stable_ts),
                         "data": json.loads(row["payload_json"]),
                     }
                 )
