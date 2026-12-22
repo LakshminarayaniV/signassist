@@ -43,11 +43,22 @@ def _table_counts_and_orphans(db_path: Path):
 
 class Stage55PackagingPathsAndImportTests(unittest.TestCase):
     def test_dev_mode_preserves_existing_relative_defaults(self):
-        with patch.object(sys, "frozen", False, create=True):
+        with patch.object(sys, "frozen", False, create=True), patch.dict(
+            os.environ, {"SIGNASSIST_DB_PATH": ""}
+        ):
             self.assertFalse(app_paths.is_frozen())
             self.assertEqual(app_paths.get_db_path(), "database/signassist.db")
             self.assertEqual(app_paths.get_models_dir(), "models")
             self.assertEqual(app_paths.get_screenshots_dir(), "screenshots")
+
+    def test_db_path_env_override_works_in_source_and_frozen_modes(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            custom_db = str(Path(tmp_dir) / "custom_signassist.db")
+            with patch.dict(os.environ, {"SIGNASSIST_DB_PATH": custom_db}):
+                with patch.object(sys, "frozen", False, create=True):
+                    self.assertEqual(app_paths.get_db_path(), custom_db)
+                with patch.object(sys, "frozen", True, create=True):
+                    self.assertEqual(app_paths.get_db_path(), custom_db)
 
     def test_frozen_mode_redirects_all_mutable_paths_to_localappdata(self):
         with tempfile.TemporaryDirectory() as tmp_local:

@@ -57,6 +57,7 @@ class SyncCoordinator:
         account = self.auth_manager.get_linked_account(local_user_id)
         dev = self.auth_manager.get_device_credentials(local_user_id)
         pending = self.outbox.count_pending(local_user_id)
+        failed = 0
         sync_status = "LOCAL_ONLY"
         last_error = ""
         last_pull_at = None
@@ -67,6 +68,12 @@ class SyncCoordinator:
                 "SELECT sync_status, last_error, last_pull_at, last_push_at FROM sync_state WHERE local_user_id = ?",
                 (local_user_id,),
             ).fetchone()
+            frow = conn.execute(
+                "SELECT COUNT(*) AS cnt FROM sync_outbox WHERE local_user_id = ? AND status = 'FAILED'",
+                (local_user_id,),
+            ).fetchone()
+            if frow:
+                failed = int(frow["cnt"] or 0)
             if row:
                 sync_status = row["sync_status"] or ("IDLE" if account else "LOCAL_ONLY")
                 last_error = row["last_error"] or ""
@@ -105,6 +112,7 @@ class SyncCoordinator:
             "status_message": status_message,
             "last_error": safe_err,
             "pending_outbox": pending,
+            "failed_outbox": failed,
             "last_pull_at": last_pull_at,
             "last_push_at": last_push_at,
             "sample_sync_enabled": self.sync_engine.sample_sync_enabled,

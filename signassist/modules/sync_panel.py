@@ -1,4 +1,5 @@
 import customtkinter as ctk
+from tkinter import messagebox
 
 
 class CloudSyncPanel(ctk.CTkFrame):
@@ -75,8 +76,9 @@ class CloudSyncPanel(ctk.CTkFrame):
         label = snap.get("status_message") or snap["sync_status"]
         last_pull = snap.get("last_pull_at") or "Never"
         last_push = snap.get("last_push_at") or "Never"
+        failed = snap.get("failed_outbox", 0)
         status_text = (
-            f"Status: {label} | Pending Outbox: {snap['pending_outbox']}\n"
+            f"Status: {label} | Pending Outbox: {snap['pending_outbox']} | Failed: {failed}\n"
             f"Last Pull: {last_pull} | Last Push: {last_push}"
         )
         if snap.get("last_error"):
@@ -147,5 +149,11 @@ class CloudSyncPanel(ctk.CTkFrame):
         self.sync_coordinator.rotate_key_async(self.user["id"])
 
     def _on_unlink(self):
+        if not messagebox.askyesno(
+            "Unlink Cloud Account",
+            "Disconnect this device from your SignAssist cloud account?\n\n"
+            "Your local gestures, samples, models, and pending outbox items will be preserved.",
+        ):
+            return
         self.lbl_status.configure(text="Unlinking cloud account...", text_color="orange")
         self.sync_coordinator.unlink_cloud_account_async(self.user["id"])

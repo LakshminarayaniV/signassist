@@ -113,7 +113,7 @@ class CloudAPIClient:
         self,
         base_url: str,
         allow_insecure_localhost: bool = False,
-        timeout: float = 15.0,
+        timeout: float = 45.0,
         session: requests.Session = None,
         token_provider=None,
         device_secret_provider=None,
@@ -204,7 +204,14 @@ class CloudAPIClient:
                     timeout=self.timeout,
                 )
             except requests.RequestException as exc:
-                raise NetworkUnavailableError(f"Network error contacting backend: {exc}")
+                msg = f"Network error contacting backend: {exc}"
+                if "PermissionError" in str(exc) or "Permission denied" in str(exc):
+                    msg += (
+                        " (Outbound HTTPS was blocked by OS firewall, antivirus, "
+                        "or a sandboxed terminal. Launch SignAssist directly from "
+                        "Windows Explorer/Start Menu and allow it through Windows Firewall.)"
+                    )
+                raise NetworkUnavailableError(msg)
 
             if 200 <= resp.status_code < 300:
                 if raw_response:

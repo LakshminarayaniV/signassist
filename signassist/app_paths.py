@@ -39,6 +39,9 @@ def get_user_data_root() -> Path:
 
 
 def get_db_path() -> str:
+    override = os.environ.get("SIGNASSIST_DB_PATH", "").strip()
+    if override:
+        return str(Path(override).expanduser())
     if is_frozen():
         return str(get_user_data_root() / "database" / "signassist.db")
     return "database/signassist.db"
