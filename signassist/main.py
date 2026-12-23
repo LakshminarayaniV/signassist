@@ -67,6 +67,15 @@ class SignAssistApp(ctk.CTk):
         # Managers
         # ====================================================
 
+        import os
+        import app_paths
+        if not app_paths.is_frozen() and not os.environ.get("SIGNASSIST_DB_PATH"):
+            _local_app_data = os.environ.get("LOCALAPPDATA")
+            if _local_app_data:
+                _candidate_db = os.path.join(_local_app_data, "SignAssist", "database", "signassist.db")
+                if os.path.isfile(_candidate_db):
+                    os.environ["SIGNASSIST_DB_PATH"] = _candidate_db
+
         self.db_manager = DatabaseManager()
 
         # IMPORTANT:

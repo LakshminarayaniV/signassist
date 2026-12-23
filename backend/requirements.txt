@@ -20,3 +20,7 @@ django-cors-headers==4.9.0
 
 # ASGI server (for production)
 gunicorn==25.3.0
+
+# Model artifact validation (NPZ + KNN)
+numpy==1.26.4
+scikit-learn==1.4.2
