@@ -131,10 +131,19 @@ class CloudAPIClient:
         self.clock_offset_sec = float(clock_offset_sec or 0.0)
 
     def _safe_json(self, resp):
+        ctype = (resp.headers.get("Content-Type") or "").lower()
         try:
             return resp.json()
         except Exception:
-            return {"detail": resp.text[:300]}
+            body_preview = (resp.text or "").lstrip()
+            if "text/html" in ctype or body_preview.lower().startswith(("<!doctype html", "<html")):
+                return {
+                    "detail": (
+                        f"Server returned HTML instead of JSON (HTTP {resp.status_code}). "
+                        "The backend may be starting up or temporarily unavailable."
+                    )
+                }
+            return {"detail": (resp.text or "")[:300]}
 
     def _request(
         self,
