@@ -152,7 +152,8 @@ class SignAssistApp(ctk.CTk):
         self.login_frame = LoginFrame(
             self.main_container,
             db_manager=self.db_manager,
-            on_login_success=self.on_login_success
+            on_login_success=self.on_login_success,
+            sync_coordinator=self.sync_coordinator,
         )
 
         self.login_frame.pack(

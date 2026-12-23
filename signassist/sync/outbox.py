@@ -173,7 +173,15 @@ class OutboxRepository:
 
             existing_batch_ids = {r["batch_id"] for r in rows if r["batch_id"]}
             if len(existing_batch_ids) == 1 and all(r["batch_id"] for r in rows):
-                batch_id = next(iter(existing_batch_ids))
+                candidate_batch_id = next(iter(existing_batch_ids))
+                total_in_batch = cur.execute(
+                    "SELECT COUNT(*) FROM sync_outbox WHERE local_user_id = ? AND batch_id = ?",
+                    (local_user_id, candidate_batch_id),
+                ).fetchone()[0]
+                if total_in_batch == len(rows):
+                    batch_id = candidate_batch_id
+                else:
+                    batch_id = str(uuid.uuid4())
             else:
                 batch_id = str(uuid.uuid4())
 

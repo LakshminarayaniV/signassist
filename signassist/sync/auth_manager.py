@@ -170,18 +170,22 @@ class CloudAuthManager:
         email: str,
         password: str,
         device_name: str = None,
+        tokens: dict = None,
     ) -> dict:
         """
         Authenticates against an admin-provisioned cloud account via JWT, links it
         strictly to `local_user_id`, and registers this desktop device if not registered.
+        If `tokens` is provided from an already-validated obtain_token() call, it is
+        reused to avoid a duplicate authentication request.
         """
         clean_url = validate_base_url(
             base_url, allow_insecure_localhost=self.allow_insecure_localhost
         )
         existing = self.get_linked_account(local_user_id)
 
-        raw_client = self._build_raw_client(clean_url, local_user_id=None)
-        tokens = raw_client.obtain_token(email.strip(), password)
+        if tokens is None:
+            raw_client = self._build_raw_client(clean_url, local_user_id=None)
+            tokens = raw_client.obtain_token(email.strip(), password)
         access_tok = tokens["access"]
         refresh_tok = tokens["refresh"]
 
