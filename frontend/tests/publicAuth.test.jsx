@@ -14,6 +14,7 @@ vi.mock("../src/services/signassistApi", () => ({
     getProfile: vi.fn(),
     register: vi.fn(),
     verifyEmail: vi.fn(),
+    verifyEmailCode: vi.fn(),
     resendVerification: vi.fn(),
     forgotPassword: vi.fn(),
     resetPassword: vi.fn(),
@@ -40,12 +41,13 @@ describe("Stage 5.1 Public Auth Flows", () => {
 
   it("registers a new account and displays verification prompt", async () => {
     signassistApi.register.mockResolvedValue({
-      detail: "Registration successful. Please check your email to verify your account.",
+      detail: "Registration successful. A verification code has been sent to your email address.",
     });
     const user = userEvent.setup();
     renderRoute("/register");
 
     await user.type(screen.getByLabelText(/display name/i), "Alice");
+    await user.type(screen.getByLabelText(/^username$/i), "alice_user");
     await user.type(screen.getByLabelText(/email address/i), "alice@example.com");
     await user.type(screen.getByLabelText(/^password$/i), "StrongPassword!2026");
     await user.type(screen.getByLabelText(/confirm password/i), "StrongPassword!2026");
@@ -53,28 +55,58 @@ describe("Stage 5.1 Public Auth Flows", () => {
 
     expect(await screen.findByText(/registration successful/i)).toBeInTheDocument();
     expect(signassistApi.register).toHaveBeenCalledWith({
+      username: "alice_user",
       email: "alice@example.com",
       password: "StrongPassword!2026",
+      confirm_password: "StrongPassword!2026",
       display_name: "Alice",
     });
+    expect(screen.getByLabelText(/email address/i)).toHaveValue("alice@example.com");
   });
 
-  it("verifies email token from URL and supports resend", async () => {
-    signassistApi.verifyEmail.mockResolvedValue({
-      detail: "Email verified successfully. You may now log in.",
-    });
+  it("requests a verification link without showing 6-digit OTP inputs", async () => {
     signassistApi.resendVerification.mockResolvedValue({
       detail: "If an unverified account exists for that email, a new verification link has been sent.",
     });
-    const user = userEvent.setup();
-    renderRoute("/verify-email?token=abc123456789012345");
 
-    expect(await screen.findByText(/email verified successfully/i)).toBeInTheDocument();
-    await user.type(screen.getByLabelText(/resend verification email/i), "alice@example.com");
-    await user.click(screen.getByRole("button", { name: /resend verification email/i }));
+    const user = userEvent.setup();
+    renderRoute("/verify-email");
+
+    expect(screen.queryByLabelText(/verification digit 1/i)).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText(/email address/i), "alice@example.com");
+    await user.click(screen.getByRole("button", { name: /send verification link/i }));
+
     await waitFor(() => {
       expect(signassistApi.resendVerification).toHaveBeenCalledWith("alice@example.com");
     });
+    expect(await screen.findByText(/new verification link has been sent/i)).toBeInTheDocument();
+  });
+
+  it("verifies email token from URL once even under React.StrictMode", async () => {
+    signassistApi.verifyEmail.mockResolvedValue({
+      detail: "Email verified successfully. You may now log in.",
+    });
+    render(
+      <React.StrictMode>
+        <AuthProvider>
+          <MemoryRouter initialEntries={["/verify-email?token=strictmode_token_12345"]}>
+            <AppContent />
+          </MemoryRouter>
+        </AuthProvider>
+      </React.StrictMode>
+    );
+    expect(await screen.findByText(/email verified successfully/i)).toBeInTheDocument();
+    expect(signassistApi.verifyEmail).toHaveBeenCalledTimes(1);
+    expect(signassistApi.verifyEmail).toHaveBeenCalledWith("strictmode_token_12345");
+  });
+
+  it("shows error and resend form for invalid, expired, or reused token", async () => {
+    signassistApi.verifyEmail.mockRejectedValue(
+      new Error("Invalid or expired verification token.")
+    );
+    renderRoute("/verify-email?token=expired_or_reused_token_123");
+    expect(await screen.findByText(/invalid or expired verification token/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/email address/i)).toBeInTheDocument();
   });
 
   it("submits forgot password and reset password flows", async () => {

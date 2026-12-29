@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import BrandMark from "./BrandMark";
 
 const NAV_ITEMS = [
   {
@@ -55,21 +56,31 @@ const NAV_ITEMS = [
     ),
   },
   {
-    to: "/tutorials",
-    label: "Tutorials",
+    to: "/activities",
+    label: "Activity History",
     icon: (
       <svg className="sa-nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
-        <path d="M4 4.5A1.5 1.5 0 0 1 5.5 3h9A1.5 1.5 0 0 1 16 4.5v11a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 4 15.5v-11Z" />
-        <path d="M7.5 7h5M7.5 10h5M7.5 13h3" strokeLinecap="round" />
+        <circle cx="10" cy="10" r="7" />
+        <path d="M10 6v4l2.5 1.5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     ),
   },
   {
     to: "/desktop-app",
-    label: "Desktop App",
+    label: "Download App",
     icon: (
       <svg className="sa-nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
-        <path d="M10 3v9m0 0-3-3m3 3 3-3M4 15.5h12" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M10 3v9m0 0-3.5-3.5M10 12l3.5-3.5M4 15.5h12" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
+  },
+  {
+    to: "/profile",
+    label: "Profile & Settings",
+    icon: (
+      <svg className="sa-nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+        <circle cx="10" cy="7" r="3" />
+        <path d="M4.5 16.5a5.5 5.5 0 0 1 11 0" strokeLinecap="round" />
       </svg>
     ),
   },
@@ -78,14 +89,6 @@ const NAV_ITEMS = [
 export default function Layout() {
   const { user, logout } = useAuth();
   const [navOpen, setNavOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
-  const [darkMode, setDarkMode] = useState(false);
-
-  const toggleTheme = () => {
-    const next = !darkMode;
-    setDarkMode(next);
-    document.documentElement.setAttribute("data-theme", next ? "dark" : "light");
-  };
 
   const handleLogout = async () => {
     setNavOpen(false);
@@ -102,26 +105,13 @@ export default function Layout() {
         />
       )}
 
-      <aside className={`sa-sidebar ${navOpen ? "open" : ""} ${collapsed ? "collapsed" : ""}`} aria-label="Primary Navigation">
-        <div className="sa-brand" style={{ justifyContent: "space-between" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div className="sa-brand-mark" aria-hidden="true">
-              S
-            </div>
-            <div className="sa-brand-text">
-              <span className="sa-brand-title">SignAssist</span>
-              <span className="sa-brand-sub">Cloud Companion</span>
-            </div>
+      <aside className={`sa-sidebar ${navOpen ? "open" : ""}`} aria-label="Primary Navigation">
+        <div className="sa-brand">
+          <BrandMark size={36} />
+          <div>
+            <span className="sa-brand-title">SignAssist</span>
+            <span className="sa-brand-sub">Gesture. Control. Empower.</span>
           </div>
-          <button
-            type="button"
-            className="sa-collapse-btn"
-            onClick={() => setCollapsed((c) => !c)}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          >
-            {collapsed ? "»" : "«"}
-          </button>
         </div>
 
         <nav className="sa-nav">
@@ -134,7 +124,7 @@ export default function Layout() {
               onClick={() => setNavOpen(false)}
             >
               {item.icon}
-              <span className="sa-nav-label">{item.label}</span>
+              <span>{item.label}</span>
             </NavLink>
           ))}
         </nav>
@@ -170,18 +160,7 @@ export default function Layout() {
             </button>
             <h1 className="sa-page-heading">SignAssist Cloud Dashboard</h1>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <button
-              type="button"
-              className="sa-btn sa-btn-secondary"
-              style={{ padding: "5px 10px", fontSize: 12 }}
-              onClick={toggleTheme}
-              aria-label="Toggle color theme"
-            >
-              {darkMode ? "Light" : "Dark"}
-            </button>
-            <span className="sa-badge sa-badge-brand">Cloud Account</span>
-          </div>
+          <span className="sa-badge sa-badge-brand">Cloud Account</span>
         </header>
 
         <main className="sa-content">

@@ -1,22 +1,50 @@
 import React, { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { signassistApi } from "../services/signassistApi";
 import FeedbackBanner from "../components/FeedbackBanner";
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const RESEND_COOLDOWN_SEC = 60;
+const verificationRequests = new Map();
+
+function verifyTokenOnce(token) {
+  if (!verificationRequests.has(token)) {
+    verificationRequests.set(token, signassistApi.verifyEmail(token));
+  }
+  return verificationRequests.get(token);
+}
+
 export default function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
-  const initialToken = searchParams.get("token") || "";
+  const location = useLocation();
+  const initialToken = (searchParams.get("token") || "").trim();
+  const initialEmail = searchParams.get("email") || "";
+  const initialSent = searchParams.get("sent") === "1";
+  const bannerMessage = location.state?.bannerMessage || "";
 
-  const [token, setToken] = useState(initialToken);
+  const [email, setEmail] = useState(initialEmail);
   const [verifying, setVerifying] = useState(Boolean(initialToken));
-  const [verifyError, setVerifyError] = useState("");
-  const [verifySuccess, setVerifySuccess] = useState("");
-
-  const [resendEmail, setResendEmail] = useState("");
   const [resending, setResending] = useState(false);
-  const [resendMessage, setResendMessage] = useState("");
-  const [resendError, setResendError] = useState("");
+  const [cooldown, setCooldown] = useState(initialSent ? RESEND_COOLDOWN_SEC : 0);
 
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState(
+    initialSent && initialEmail
+      ? bannerMessage || "A verification link has been sent to your email address. Please check your inbox."
+      : ""
+  );
+  const [verifiedDone, setVerifiedDone] = useState(false);
+
+  // Cooldown countdown timer for Resend Verification Link
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setInterval(() => {
+      setCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [cooldown]);
+
+  // Automatic verification when user opens ?token=... link from email
   useEffect(() => {
     let active = true;
     if (!initialToken) {
@@ -26,16 +54,23 @@ export default function VerifyEmailPage() {
       };
     }
 
+    setVerifying(true);
+    setError("");
+
     (async () => {
       try {
-        const res = await signassistApi.verifyEmail(initialToken);
+        const res = await verifyTokenOnce(initialToken);
         if (active) {
-          setVerifySuccess(res?.detail || "Email verified successfully. You may now log in.");
-          setVerifyError("");
+          setSuccess(
+            res?.detail || "Email verified successfully. You may now log in."
+          );
+          setError("");
+          setVerifiedDone(true);
         }
       } catch (err) {
         if (active) {
-          setVerifyError(err.message || "Invalid or expired verification token.");
+          setError(err?.message || "Invalid or expired verification token.");
+          setVerifiedDone(false);
         }
       } finally {
         if (active) {
@@ -49,42 +84,33 @@ export default function VerifyEmailPage() {
     };
   }, [initialToken]);
 
-  async function handleManualVerify(event) {
-    event.preventDefault();
-    setVerifyError("");
-    setVerifySuccess("");
-    if (!token.trim()) {
-      setVerifyError("Please enter a verification token.");
-      return;
-    }
-    setVerifying(true);
-    try {
-      const res = await signassistApi.verifyEmail(token.trim());
-      setVerifySuccess(res?.detail || "Email verified successfully. You may now log in.");
-    } catch (err) {
-      setVerifyError(err.message || "Invalid or expired verification token.");
-    } finally {
-      setVerifying(false);
-    }
-  }
-
   async function handleResend(event) {
     event.preventDefault();
-    setResendError("");
-    setResendMessage("");
-    if (!resendEmail.trim()) {
-      setResendError("Please enter your email address.");
+    if (resending || cooldown > 0) return;
+
+    setError("");
+    setSuccess("");
+    const trimmed = email.trim().toLowerCase();
+    if (!trimmed) {
+      setError("Please enter your email address.");
       return;
     }
+    if (!EMAIL_REGEX.test(trimmed)) {
+      setError("Please enter a valid email address.");
+      return;
+    }
+
     setResending(true);
     try {
-      const res = await signassistApi.resendVerification(resendEmail.trim());
-      setResendMessage(
+      const res = await signassistApi.resendVerification(trimmed);
+      setEmail(trimmed);
+      setCooldown(RESEND_COOLDOWN_SEC);
+      setSuccess(
         res?.detail ||
           "If an unverified account exists for that email, a new verification link has been sent."
       );
     } catch (err) {
-      setResendError(err.message || "Unable to resend verification email.");
+      setError(err?.message || "Unable to send verification email. Please try again.");
     } finally {
       setResending(false);
     }
@@ -92,93 +118,81 @@ export default function VerifyEmailPage() {
 
   return (
     <div className="sa-login-screen">
-      <div className="sa-login-card">
-        <div style={{ textAlign: "center", marginBottom: 20 }}>
+      <div className="sa-login-card" style={{ maxWidth: 440 }}>
+        <div style={{ textAlign: "center", marginBottom: 18 }}>
           <div className="sa-auth-icon-circle" aria-hidden="true">
-            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <rect x="2" y="4" width="20" height="16" rx="2" />
-              <path d="m22 7-10 6L2 7" />
+              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
             </svg>
           </div>
           <h1 className="sa-brand-title" style={{ margin: "0 0 6px", fontSize: 22 }}>
-            Verify Email
+            {verifiedDone ? "Email Verified" : "Verify Your Email"}
           </h1>
-          <span className="sa-brand-sub" style={{ color: "#64748b", fontSize: 13.5 }}>
-            Confirm your email address to activate your SignAssist account.
-          </span>
+          <p style={{ margin: 0, fontSize: 13.5, color: "var(--text-secondary)" }}>
+            {verifying
+              ? "Verifying your email address..."
+              : verifiedDone
+              ? "Your SignAssist account is now verified."
+              : "Open the verification link sent to your email, or request a new link below."}
+          </p>
         </div>
 
         <div style={{ display: "grid", gap: 10, marginBottom: 14 }}>
-          <FeedbackBanner type="error" message={verifyError} onDismiss={() => setVerifyError("")} />
-          <FeedbackBanner type="success" message={verifySuccess} onDismiss={() => setVerifySuccess("")} />
+          {error && <FeedbackBanner tone="error" message={error} />}
+          {success && <FeedbackBanner tone="success" message={success} />}
         </div>
 
         {verifying ? (
-          <p className="sa-card-subtitle">Verifying your email token...</p>
-        ) : !verifySuccess ? (
-          <form onSubmit={handleManualVerify} noValidate>
-            <div className="sa-field" style={{ marginBottom: 14 }}>
-              <label htmlFor="verify-token" className="sa-label">
-                Verification token
+          <div style={{ textAlign: "center", padding: "12px 0", color: "var(--text-secondary)" }}>
+            Please wait while we verify your token...
+          </div>
+        ) : verifiedDone ? (
+          <div style={{ marginTop: 8 }}>
+            <Link
+              to="/login"
+              className="sa-btn sa-btn-primary"
+              style={{ width: "100%", padding: "11px 16px", textAlign: "center", display: "block" }}
+            >
+              Back to Sign In
+            </Link>
+          </div>
+        ) : (
+          <form onSubmit={handleResend} noValidate>
+            <div className="sa-field" style={{ marginBottom: 16 }}>
+              <label htmlFor="verify-email-input" className="sa-label">
+                Email address
               </label>
               <input
-                id="verify-token"
-                type="text"
+                id="verify-email-input"
                 className="sa-input"
-                value={token}
-                onChange={(e) => setToken(e.target.value)}
-                placeholder="Paste verification token"
-                disabled={verifying}
+                type="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
               />
             </div>
             <button
               type="submit"
               className="sa-btn sa-btn-primary"
-              style={{ width: "100%", padding: "10px 16px" }}
-              disabled={verifying}
+              style={{ width: "100%", padding: "11px 16px" }}
+              disabled={resending || cooldown > 0}
             >
-              Verify Email
+              {resending
+                ? "Sending..."
+                : cooldown > 0
+                ? `Resend Link (${cooldown}s)`
+                : "Send Verification Link"}
             </button>
           </form>
-        ) : null}
+        )}
 
-        <hr style={{ margin: "20px 0", border: "none", borderTop: "1px solid var(--border)" }} />
-
-        <div style={{ display: "grid", gap: 10, marginBottom: 14 }}>
-          <FeedbackBanner type="error" message={resendError} onDismiss={() => setResendError("")} />
-          <FeedbackBanner type="success" message={resendMessage} onDismiss={() => setResendMessage("")} />
-        </div>
-
-        <form onSubmit={handleResend} noValidate>
-          <div className="sa-field" style={{ marginBottom: 14 }}>
-            <label htmlFor="resend-email" className="sa-label">
-              Resend verification email
-            </label>
-            <input
-              id="resend-email"
-              type="email"
-              className="sa-input"
-              value={resendEmail}
-              onChange={(e) => setResendEmail(e.target.value)}
-              placeholder="you@example.com"
-              disabled={resending}
-            />
-          </div>
-          <button
-            type="submit"
-            className="sa-btn sa-btn-secondary"
-            style={{ width: "100%", padding: "10px 16px" }}
-            disabled={resending}
-          >
-            {resending ? "Sending..." : "Resend Verification Email"}
-          </button>
-        </form>
-
-        <div
-          className="sa-card-subtitle"
-          style={{ marginTop: 18, textAlign: "center" }}
-        >
-          <Link to="/login">Back to Sign In</Link>
+        <div className="sa-card-subtitle" style={{ marginTop: 18, textAlign: "center" }}>
+          <Link to="/login" style={{ color: "var(--brand)", fontWeight: 600 }}>
+            Back to Sign In
+          </Link>
         </div>
       </div>
     </div>

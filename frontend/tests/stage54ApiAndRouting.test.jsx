@@ -127,6 +127,7 @@ describe("Stage 5.4 Unmocked Fetch API, JWT Refresh & Routing Verification", () 
       </AuthProvider>
     );
     expect(container.querySelector(".sa-login-card")).not.toBeNull();
+    await user.type(screen.getByLabelText(/^username$/i), "new_user");
     await user.type(screen.getByLabelText(/email address/i), "new@example.com");
     await user.type(screen.getByLabelText(/^password$/i), "StrongPassword!2026");
     await user.type(screen.getByLabelText(/confirm password/i), "StrongPassword!2026");

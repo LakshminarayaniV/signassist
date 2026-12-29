@@ -55,9 +55,20 @@ export const signassistApi = {
     });
   },
 
-  // User profile
+  // User profile & settings
   getProfile() {
     return apiRequest("/api/v1/accounts/me/");
+  },
+
+  getSettings() {
+    return apiRequest("/api/v1/accounts/settings/");
+  },
+
+  updateSettings(data) {
+    return apiRequest("/api/v1/accounts/settings/", {
+      method: "PATCH",
+      body: data,
+    });
   },
 
   updateProfile(data) {
@@ -220,5 +231,17 @@ export const signassistApi = {
       body: {},
       idempotencyKey: createIdempotencyKey(),
     });
+  },
+
+  // Activity History
+  listActivities(params = {}) {
+    const query = new URLSearchParams();
+    Object.entries(params || {}).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== "") {
+        query.set(k, String(v));
+      }
+    });
+    const qs = query.toString();
+    return apiRequest(`/api/v1/activities/${qs ? `?${qs}` : ""}`);
   },
 };

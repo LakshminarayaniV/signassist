@@ -1,0 +1,58 @@
+/* Pastel theme: import AFTER tokens.css */
+:root{--bg-page:#f7f6fd;--bg-subtle:#efedfb;--text-primary:#27294a;--text-secondary:#565979;--text-muted:#71748f;--border:#e8e6f6;--border-strong:#d6d3ee;--brand:#5362cc;--brand-hover:#4352b8;--brand-soft:#eaecff;--mint:#bfeadb;--deep:#353879;--radius-md:22px;--radius-lg:30px;--shadow-md:0 20px 45px -24px rgba(83,98,204,.35)}
+body{background:linear-gradient(160deg,#f3f4ff,#fdf7f4 55%,#f1fbf7) fixed}
+.sa-card,.sa-kpi-card{border-color:#fff;box-shadow:var(--shadow-md)}
+
+@media(min-width:769px){
+ .sa-app-shell{flex-direction:column}
+ .sa-sidebar{width:auto;height:auto;position:static;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:14px 18px 0;padding:14px 18px;border:0;border-radius:26px;box-shadow:var(--shadow-md);overflow:visible}
+ .sa-nav{order:3;flex:1 0 100%;flex-direction:row;flex-wrap:wrap;gap:6px;border-top:1px solid var(--border);padding-top:12px}
+ .sa-nav-link{border-radius:99px;padding:8px 14px}
+ .sa-sidebar-footer{display:flex;align-items:center;border:0;padding:0}
+ .sa-topbar{display:none}
+}
+.sa-nav-link.active{background:var(--brand-soft);color:var(--brand)}
+.sa-nav-link.active .sa-nav-icon{color:var(--brand)}
+
+/* Dashboard tiles */
+.sa-welcome-banner{background:linear-gradient(110deg,#dfe4ff,#f6e6fb 55%,#ffe6d8);color:var(--text-primary);padding:36px}
+.sa-welcome-banner p{color:var(--text-secondary)!important}
+.sa-welcome-banner .sa-btn-primary{background:var(--brand);color:#fff}
+.sa-welcome-banner .sa-btn-secondary{background:#fff;color:var(--text-primary);border-color:#fff}
+.sa-welcome-banner .sa-btn-secondary:hover{background:var(--brand-soft)}
+.sa-kpi-card{flex-direction:column;align-items:center;text-align:center;border-radius:30px}
+.sa-kpi-card:nth-child(1){background:#e9ebff}.sa-kpi-card:nth-child(2){background:#e2f2ff}.sa-kpi-card:nth-child(3){background:#e0f6ed}.sa-kpi-card:nth-child(4){background:#fff0dd}.sa-kpi-card:nth-child(5){background:#fbe8f3}
+.sa-kpi-card .sa-icon-badge{background:#fff;border-radius:50%}
+@media(min-width:961px){.sa-two-col{grid-template-columns:1.6fr 1fr}}
+.sa-table{border-collapse:separate;border-spacing:0 6px}
+.sa-table td{background:#f8f7fe;border:0}
+.sa-table td:first-child{border-radius:14px 0 0 14px}.sa-table td:last-child{border-radius:0 14px 14px 0}
+.sa-timeline-item{background:#f8f7fe;border:0;border-radius:16px;padding:12px 16px}
+
+/* Sign in and register */
+.au{min-height:100vh;display:grid;place-items:center;padding:24px}
+.au-box{width:100%;max-width:960px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:22px}
+.au-art,.au-form{border-radius:34px;padding:36px;box-shadow:var(--shadow-md)}
+.au-form{background:#fff}
+.au-art{background:linear-gradient(150deg,#e3e7ff,#f8e8f6 55%,#e2f6ee);display:flex;flex-direction:column;justify-content:space-between;gap:28px}
+.au-art h2{font-size:32px;margin:0 0 10px}
+.au-chips{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.au-chips button{padding:16px;border:0;border-radius:20px;background:rgba(255,255,255,.65);color:var(--text-primary);font-weight:600;cursor:pointer;transition:transform .15s,background .15s}
+.au-chips button:hover{transform:translateY(-3px)}
+.au-chips button[aria-pressed=true]{background:#fff;color:var(--brand);box-shadow:var(--shadow-md)}
+.au-form .sa-input{background:#f7f6fd;border-radius:16px;padding:13px 16px}
+.au-form .sa-input-wrap .sa-input{padding-right:64px}
+.au-form .sa-field{margin-bottom:14px}
+.au-wide{width:100%;padding:13px}
+.au-meter{height:6px;border-radius:9px;background:var(--bg-subtle);margin:-6px 0 14px}
+.au-meter i{display:block;height:100%;border-radius:9px;background:#63bfa0;transition:width .25s}
+.au-links{text-align:center;font-size:13px;line-height:2;color:var(--text-secondary)}
+.au-links a{color:var(--brand);font-weight:600}
+
+/* Light landing hero */
+.sa-stage{background:linear-gradient(150deg,#e3e7ff,#e2f6ee);color:var(--text-primary)}
+.sa-stage polyline{stroke:#8b93d6}.sa-stage circle{fill:var(--brand)}
+.sa-stage-result,.sa-stage-result strong{color:var(--text-secondary)}
+.sa-stage-picks button{background:#fff;border-color:#fff;color:var(--text-primary)}
+.sa-stage-picks button:hover{background:var(--brand-soft)}
+.sa-stage-picks button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}

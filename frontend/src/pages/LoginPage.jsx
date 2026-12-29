@@ -1,149 +1,166 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import AuthShell from "../components/AuthShell";
 import FeedbackBanner from "../components/FeedbackBanner";
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function LoginPage() {
   const { login, isLoggingIn, authError, clearAuthError } = useAuth();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [localError, setLocalError] = useState("");
+
+  const rawNext = searchParams.get("next") || "";
+  const safeNext = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "";
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isLoggingIn) return;
+
     setLocalError("");
     clearAuthError();
 
     const trimmedEmail = email.trim();
-    if (!trimmedEmail || !password) {
-      setLocalError("Please enter both your email address and password.");
+    const errs = {};
+    if (!trimmedEmail) {
+      errs.email = "Username or email is required.";
+    }
+    if (!password) {
+      errs.password = "Password is required.";
+    }
+
+    setFieldErrors(errs);
+    if (Object.keys(errs).length > 0) {
+      setLocalError("Please enter both your username or email and password.");
       return;
     }
 
     try {
       await login(trimmedEmail, password);
       setPassword("");
+      if (safeNext) {
+        navigate(safeNext, { replace: true });
+      }
     } catch {
       // AuthContext populates authError safely
     }
   };
 
   const displayedError = localError || authError;
+  const isUnverifiedError = /verify your email/i.test(displayedError || "");
 
   return (
-    <div className="sa-login-screen">
-      <div className="sa-auth-split">
-        <div className="sa-auth-hero">
-          <div className="sa-brand" style={{ padding: 0 }}>
-            <div className="sa-brand-mark" aria-hidden="true">S</div>
-            <div>
-              <div className="sa-brand-title" style={{ fontSize: 20 }}>SignAssist</div>
-              <span className="sa-brand-sub" style={{ color: "#e9d5ff" }}>
-                Gesture. Control. Empower.
-              </span>
-            </div>
-          </div>
-          <div>
-            <h2 style={{ margin: "0 0 8px", fontSize: 22, fontWeight: 700 }}>Welcome Back!</h2>
-            <p style={{ margin: 0, fontSize: 13.5, color: "#e2e8f0", lineHeight: 1.5 }}>
-              Break barriers with AI-powered hand gesture control and seamless cloud synchronization.
-            </p>
-          </div>
+    <AuthShell
+      heading="Welcome Back!"
+      text="Break barriers with intuitive hand gesture control, seamless touchless PC interaction, and automatic cloud synchronization across all your devices."
+    >
+      <h1>Welcome Back!</h1>
+      <p className="sa-card-subtitle">
+        Sign in to access your synced gestures, devices &amp; models
+      </p>
+      <br />
+      <FeedbackBanner
+        type="error"
+        message={displayedError}
+        onDismiss={() => {
+          setLocalError("");
+          clearAuthError();
+        }}
+      />
+      {isUnverifiedError && (
+        <div style={{ marginBottom: 12 }}>
+          <Link
+            to={`/verify-email?email=${encodeURIComponent(email.trim().toLowerCase())}`}
+            className="sa-btn sa-btn-secondary sa-btn-sm"
+          >
+            Verify Email Address
+          </Link>
         </div>
-        <div className="sa-login-card sa-auth-form-pane" style={{ border: "none", boxShadow: "none", maxWidth: "100%" }}>
-        <div className="sa-brand" style={{ padding: 0, marginBottom: 20 }}>
-          <div className="sa-brand-mark" aria-hidden="true">
-            S
-          </div>
-          <div>
-            <div className="sa-brand-title" style={{ fontSize: 20 }}>
-              SignAssist Cloud
-            </div>
-            <span className="sa-brand-sub" style={{ color: "#64748b" }}>
-              Sign in to manage synced gestures, devices & models
-            </span>
-          </div>
-        </div>
+      )}
 
-        <div style={{ marginBottom: 14 }}>
-          <FeedbackBanner
-            type="error"
-            message={displayedError}
-            onDismiss={() => {
-              setLocalError("");
-              clearAuthError();
+      <form onSubmit={handleSubmit} noValidate>
+        <div className="sa-field">
+          <label htmlFor="login-email" className="sa-label">
+            Username or Email
+          </label>
+          <input
+            id="login-email"
+            className="sa-input"
+            type="text"
+            autoComplete="username"
+            placeholder="Username or you@example.com"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setFieldErrors((p) => ({ ...p, email: "" }));
             }}
+            disabled={isLoggingIn}
+            required
           />
+          {fieldErrors.email && <div className="sa-field-error">{fieldErrors.email}</div>}
         </div>
-
-        <form onSubmit={handleSubmit} noValidate>
-          <div className="sa-field" style={{ marginBottom: 14 }}>
-            <label htmlFor="login-email" className="sa-label">
-              Cloud Email
-            </label>
-            <input
-              id="login-email"
-              type="email"
-              className="sa-input"
-              autoComplete="username"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              disabled={isLoggingIn}
-              required
-            />
-          </div>
-
-          <div className="sa-field" style={{ marginBottom: 20 }}>
-            <label htmlFor="login-password" className="sa-label">
-              Password
-            </label>
+        <div className="sa-field">
+          <label htmlFor="login-password" className="sa-label">
+            Password
+          </label>
+          <div className="sa-input-wrap">
             <input
               id="login-password"
-              type="password"
               className="sa-input"
+              type={showPassword ? "text" : "password"}
               autoComplete="current-password"
               placeholder="Enter your password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setFieldErrors((p) => ({ ...p, password: "" }));
+              }}
               disabled={isLoggingIn}
               required
             />
+            <button
+              type="button"
+              className="sa-eye-btn"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? "Hide" : "Show"}
+            >
+              {showPassword ? "Hide" : "Show"}
+            </button>
           </div>
-
-          <button
-            type="submit"
-            className="sa-btn sa-btn-primary"
-            style={{ width: "100%", padding: "10px 16px" }}
-            disabled={isLoggingIn}
-          >
-            {isLoggingIn ? "Signing in..." : "Sign In"}
-          </button>
-        </form>
-
-        <div
-          className="sa-card-subtitle"
-          style={{ marginTop: 18, textAlign: "center", lineHeight: 1.6 }}
-        >
-          <p style={{ margin: "0 0 6px" }}>
-            <Link to="/register">Create an account</Link>
-            {" · "}
-            <Link to="/forgot-password">Forgot password?</Link>
-            {" · "}
-            <Link to="/verify-email">Verify email</Link>
-          </p>
-          <p style={{ margin: "0 0 6px" }}>
-            <Link to="/privacy">Privacy Policy</Link>
-            {" · "}
-            <Link to="/terms">Terms of Use</Link>
-          </p>
-          <p className="sa-auth-trust" style={{ marginBottom: 0 }}>
-            Tokens stay in memory only and are cleared automatically when you
-            close or refresh this tab (refreshing requires signing in again).
-          </p>
+          {fieldErrors.password && <div className="sa-field-error">{fieldErrors.password}</div>}
         </div>
+        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 18, fontSize: 13 }}>
+          <label>
+            <input
+              type="checkbox"
+              checked={rememberMe}
+              onChange={(e) => setRememberMe(e.target.checked)}
+            />{" "}
+            Remember me
+          </label>
+          <Link to="/forgot-password">Forgot password?</Link>
         </div>
+        <button type="submit" className="sa-btn sa-btn-primary au-wide" disabled={isLoggingIn}>
+          {isLoggingIn ? "Signing in..." : "Sign In"}
+        </button>
+      </form>
+      <div className="au-links">
+        <p>
+          Don&apos;t have an account? <Link to="/register">Create an account</Link> ·{" "}
+          <Link to="/verify-email">Verify email</Link>
+        </p>
+        <p>
+          <Link to="/privacy">Privacy Policy</Link> · <Link to="/terms">Terms of Use</Link>
+        </p>
+        <p>Tokens stay in memory only and are cleared automatically when you close or refresh this tab.</p>
       </div>
-    </div>
+    </AuthShell>
   );
 }

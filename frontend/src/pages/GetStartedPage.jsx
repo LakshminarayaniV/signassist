@@ -1,3 +1,4 @@
+
 import React from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -10,130 +11,248 @@ export default function GetStartedPage() {
 
   return (
     <>
-      <section className="sa-card" aria-label="Welcome to SignAssist">
+      {/* Page Header */}
+      <section className="sa-card">
         <div className="sa-card-header">
           <div>
-            <h2 className="sa-card-title">Welcome to SignAssist — Free Setup Guide</h2>
+            <h2 className="sa-card-title">
+              Complete SignAssist Tutorials
+            </h2>
             <p className="sa-card-subtitle">
-              Follow these steps to connect your Windows desktop app, train gestures with your webcam, and manage everything from your cloud dashboard.
+              Learn how to use the SignAssist website and desktop
+              application with simple step-by-step guides.
             </p>
           </div>
-          <StatusBadge tone="success">100% Free</StatusBadge>
+          <StatusBadge tone="success">Free Tutorials</StatusBadge>
         </div>
-        <p style={{ margin: 0, fontSize: 13.5, color: "var(--text-secondary)", lineHeight: 1.6 }}>
-          Signed in as <strong>{user?.email}</strong>. Both new and existing accounts can revisit this guide at any time.{" "}
-          <strong>Desktop vs. Website roles:</strong> Gesture registration, camera sample collection, and KNN training happen inside the <strong>Windows desktop application</strong>. This website manages your cloud account, gesture list, action mappings, linked devices, and model activation.
+
+        <p style={{
+          margin: 0,
+          fontSize: 13.5,
+          color: "var(--text-secondary)",
+          lineHeight: 1.7
+        }}>
+          Welcome{user?.email ? `, ${user.email}` : ""}!
+          Explore both tutorials to learn how to manage your
+          gestures, customize actions, control your computer,
+          and synchronize your devices.
         </p>
       </section>
 
+      {/* Two Main Tutorial Sections */}
       <div className="sa-two-col">
-        <section className="sa-card" aria-label="Download and Install Windows App">
+
+        {/* WEBSITE TUTORIAL */}
+        <section className="sa-card">
           <div className="sa-card-header">
             <div>
-              <h2 className="sa-card-title">1. Download &amp; Install Windows App</h2>
-              <p className="sa-card-subtitle">Informational step · Offline-first Windows client</p>
+              <h2 className="sa-card-title">
+                1. Website Tutorial
+              </h2>
+              <p className="sa-card-subtitle">
+                Learn to manage your account and cloud dashboard.
+              </p>
             </div>
-            <StatusBadge tone="neutral">Desktop Step</StatusBadge>
+            <StatusBadge tone="brand">Website</StatusBadge>
           </div>
 
-          {downloadUrl ? (
-            <div style={{ display: "grid", gap: 10 }}>
-              <p style={{ margin: 0, fontSize: 13.5, color: "var(--text-secondary)", lineHeight: 1.6 }}>
-                Download the latest Windows SignAssist desktop release, extract or run the installer, and launch <code>main.py</code> (or the packaged executable).
+          <div style={{
+            display: "grid",
+            gap: 18,
+            marginTop: 12
+          }}>
+
+            <div>
+              <strong>Step 1. Account Overview</strong>
+              <p className="sa-card-subtitle">
+                Understand your dashboard and explore the
+                features available in SignAssist.
               </p>
-              <div>
+              <Link to="/" className="sa-btn sa-btn-secondary sa-btn-sm">
+                View Dashboard
+              </Link>
+            </div>
+
+            <div>
+              <strong>Step 2. Gestures &amp; Mappings</strong>
+              <p className="sa-card-subtitle">
+                View your registered gestures and assign
+                actions such as mouse clicks, scrolling,
+                media controls, and keyboard shortcuts.
+              </p>
+              <Link to="/gestures" className="sa-btn sa-btn-secondary sa-btn-sm">
+                Explore Gestures
+              </Link>
+            </div>
+
+            <div>
+              <strong>Step 3. Device Management</strong>
+              <p className="sa-card-subtitle">
+                View connected computers, check their
+                synchronization status, and manage your devices.
+              </p>
+              <Link to="/devices" className="sa-btn sa-btn-secondary sa-btn-sm">
+                Manage Devices
+              </Link>
+            </div>
+
+            <div>
+              <strong>Step 4. Model Management</strong>
+              <p className="sa-card-subtitle">
+                View your trained gesture models and activate
+                the model you want to use.
+              </p>
+              <Link to="/models" className="sa-btn sa-btn-secondary sa-btn-sm">
+                Explore Models
+              </Link>
+            </div>
+
+            <div>
+              <strong>Step 5. Activity History</strong>
+              <p className="sa-card-subtitle">
+                Review your previous gesture activities and
+                executed actions.
+              </p>
+            </div>
+
+            <div>
+              <strong>Step 6. Profile &amp; Settings</strong>
+              <p className="sa-card-subtitle">
+                Manage your account information, password,
+                and application preferences.
+              </p>
+            </div>
+
+          </div>
+        </section>
+
+        {/* DESKTOP APP TUTORIAL */}
+        <section className="sa-card">
+          <div className="sa-card-header">
+            <div>
+              <h2 className="sa-card-title">
+                2. Desktop App Tutorial
+              </h2>
+              <p className="sa-card-subtitle">
+                Learn to control your computer using hand gestures.
+              </p>
+            </div>
+            <StatusBadge tone="neutral">Windows App</StatusBadge>
+          </div>
+
+          <div style={{
+            display: "grid",
+            gap: 18,
+            marginTop: 12
+          }}>
+
+            <div>
+              <strong>Step 1. Download &amp; Installation</strong>
+              <p className="sa-card-subtitle">
+                Download and install SignAssist on your
+                Windows computer.
+              </p>
+
+              {downloadUrl ? (
                 <a
                   href={downloadUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="sa-btn sa-btn-primary"
+                  className="sa-btn sa-btn-primary sa-btn-sm"
                 >
-                  Download Windows Installer
+                  Download Desktop App
                 </a>
-              </div>
+              ) : (
+                <StatusBadge tone="warning">
+                  Installer Coming Soon
+                </StatusBadge>
+              )}
             </div>
-          ) : (
-            <div style={{ display: "grid", gap: 10 }}>
-              <div
-                style={{
-                  padding: "10px 12px",
-                  borderRadius: "var(--radius-sm)",
-                  background: "var(--bg-subtle)",
-                  fontSize: 13.5,
-                  fontWeight: 600,
-                }}
-              >
-                Windows installer coming soon
-              </div>
-              <p style={{ margin: 0, fontSize: 13.5, color: "var(--text-secondary)", lineHeight: 1.6 }}>
-                A public Windows installer release is not published yet. If you are running SignAssist locally from source, launch the desktop application with Python via <code>python signassist/main.py</code>. When an official release URL is configured, the download button will become active here automatically.
+
+            <div>
+              <strong>Step 2. Webcam Setup</strong>
+              <p className="sa-card-subtitle">
+                Connect your webcam, allow camera access,
+                and position your hand clearly in front
+                of the camera.
               </p>
-              <div>
-                <button type="button" className="sa-btn sa-btn-secondary" disabled>
-                  Windows installer coming soon
-                </button>
-              </div>
             </div>
+
+            <div>
+              <strong>Step 3. Register Hand Gestures</strong>
+              <p className="sa-card-subtitle">
+                Create your own gestures and capture
+                hand movements using your webcam.
+              </p>
+            </div>
+
+            <div>
+              <strong>Step 4. Train Your Gesture Model</strong>
+              <p className="sa-card-subtitle">
+                Collect gesture samples and train the
+                system to recognize your hand movements.
+              </p>
+            </div>
+
+            <div>
+              <strong>Step 5. Gesture Controls</strong>
+              <p className="sa-card-subtitle">
+                Use recognized gestures to move the cursor,
+                click, scroll, adjust volume, and control
+                keyboard shortcuts.
+              </p>
+            </div>
+
+            <div>
+              <strong>Step 6. Cloud Synchronization</strong>
+              <p className="sa-card-subtitle">
+                Sign in to your account and synchronize
+                your gestures, settings, and trained models
+                across your connected computers.
+              </p>
+            </div>
+
+          </div>
+        </section>
+
+      </div>
+
+      {/* Help Section */}
+      <section className="sa-card">
+        <div className="sa-card-header">
+          <div>
+            <h2 className="sa-card-title">
+              Ready to Explore SignAssist?
+            </h2>
+            <p className="sa-card-subtitle">
+              Start with the website or download the desktop
+              application to experience gesture-based control.
+            </p>
+          </div>
+        </div>
+
+        <div style={{
+          display: "flex",
+          flexWrap: "wrap",
+          gap: 10,
+          marginTop: 12
+        }}>
+          <Link to="/gestures" className="sa-btn sa-btn-primary">
+            Explore Dashboard
+          </Link>
+
+          {downloadUrl && (
+            <a
+              href={downloadUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="sa-btn sa-btn-secondary"
+            >
+              Download Desktop App
+            </a>
           )}
-        </section>
-
-        <section className="sa-card" aria-label="Link Desktop Account and Initial Sync">
-          <div className="sa-card-header">
-            <div>
-              <h2 className="sa-card-title">2. Link Desktop Account &amp; Sync</h2>
-              <p className="sa-card-subtitle">One verified account across multiple Windows PCs</p>
-            </div>
-            <StatusBadge tone="brand">Multi-Device</StatusBadge>
-          </div>
-          <ol style={{ margin: 0, paddingLeft: 18, fontSize: 13.5, color: "var(--text-secondary)", lineHeight: 1.7 }}>
-            <li>Open SignAssist on Windows and sign in to your local desktop profile.</li>
-            <li>Open <strong>Settings → Cloud Sync</strong> and sign in with your verified email (<strong>{user?.email}</strong>) and password.</li>
-            <li>Your desktop registers an isolated HMAC-authenticated device credential in Windows Credential Manager / DPAPI.</li>
-            <li>Click <strong>Sync Now</strong> for initial synchronization, or check your device status anytime on the <Link to="/devices" style={{ color: "var(--brand)", fontWeight: 600 }}>Devices page</Link>.</li>
-          </ol>
-        </section>
-      </div>
-
-      <div className="sa-two-col">
-        <section className="sa-card" aria-label="Beginner Gesture Registration and KNN Training Guide">
-          <div className="sa-card-header">
-            <div>
-              <h2 className="sa-card-title">3. Register Gestures &amp; Train KNN (Desktop)</h2>
-              <p className="sa-card-subtitle">Performed locally on your Windows webcam</p>
-            </div>
-            <StatusBadge tone="neutral">Desktop Only</StatusBadge>
-          </div>
-          <ol style={{ margin: 0, paddingLeft: 18, fontSize: 13.5, color: "var(--text-secondary)", lineHeight: 1.7 }}>
-            <li>In the Windows desktop app, open <strong>Gesture Registration</strong> and create at least two distinct gestures (e.g. <em>Open Palm</em> and <em>Pinch</em>).</li>
-            <li>Capture <strong>30–50 hand landmark samples</strong> per gesture under consistent lighting and slight hand angle variations.</li>
-            <li>Click <strong>Train Model</strong> in the desktop app to build your personal KNN classifier (offline-capable, no cloud roundtrip needed during prediction).</li>
-            <li>Sync your desktop app so your gesture definitions and NPZ model artifact upload safely to the cloud.</li>
-          </ol>
-        </section>
-
-        <section className="sa-card" aria-label="Manage Actions and Models on Web">
-          <div className="sa-card-header">
-            <div>
-              <h2 className="sa-card-title">4. Manage Mappings &amp; Models (Website)</h2>
-              <p className="sa-card-subtitle">Synchronized across your linked devices</p>
-            </div>
-            <StatusBadge tone="brand">Web Dashboard</StatusBadge>
-          </div>
-          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13.5, color: "var(--text-secondary)", lineHeight: 1.7 }}>
-            <li>Use <Link to="/gestures" style={{ color: "var(--brand)", fontWeight: 600 }}>Gestures &amp; Mappings</Link> to inspect gesture definitions and bind keyboard shortcuts, media controls, or mouse/scroll actions.</li>
-            <li>Use <Link to="/models" style={{ color: "var(--brand)", fontWeight: 600 }}>Models</Link> to validate and activate synced NPZ model versions across your devices.</li>
-            <li>Use <Link to="/devices" style={{ color: "var(--brand)", fontWeight: 600 }}>Devices</Link> to review sync timestamps or revoke lost devices.</li>
-          </ul>
-          <div style={{ marginTop: 14, display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <Link to="/" className="sa-btn sa-btn-secondary sa-btn-sm">
-              Back to Overview
-            </Link>
-            <Link to="/gestures" className="sa-btn sa-btn-primary sa-btn-sm">
-              Open Gestures &amp; Mappings
-            </Link>
-          </div>
-        </section>
-      </div>
+        </div>
+      </section>
     </>
   );
 }

@@ -33,20 +33,20 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="sa-login-screen">
-      <div className="sa-login-card">
-        <div style={{ textAlign: "center", marginBottom: 20 }}>
+      <div className="sa-login-card" style={{ maxWidth: 440 }}>
+        <div style={{ textAlign: "center", marginBottom: 18 }}>
           <div className="sa-auth-icon-circle" aria-hidden="true">
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="4" y="11" width="16" height="10" rx="2" />
-              <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="11" width="18" height="11" rx="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
             </svg>
           </div>
           <h1 className="sa-brand-title" style={{ margin: "0 0 6px", fontSize: 22 }}>
             Forgot Password
           </h1>
-          <span className="sa-brand-sub" style={{ color: "#64748b", fontSize: 13.5 }}>
-            Enter your email address to receive a password reset link.
-          </span>
+          <p style={{ margin: 0, fontSize: 13.5, color: "var(--text-secondary)" }}>
+            Enter your email address and we&apos;ll send you a reset link.
+          </p>
         </div>
 
         <div style={{ display: "grid", gap: 10, marginBottom: 14 }}>
@@ -75,7 +75,7 @@ export default function ForgotPasswordPage() {
           <button
             type="submit"
             className="sa-btn sa-btn-primary"
-            style={{ width: "100%", padding: "10px 16px" }}
+            style={{ width: "100%", padding: "11px 16px" }}
             disabled={submitting}
           >
             {submitting ? "Sending..." : "Send Reset Link"}
@@ -86,7 +86,7 @@ export default function ForgotPasswordPage() {
           className="sa-card-subtitle"
           style={{ marginTop: 18, textAlign: "center" }}
         >
-          Remembered your password? <Link to="/login">Sign in</Link>
+          Remembered your password? <Link to="/login" style={{ color: "var(--brand)", fontWeight: 600 }}>Sign in</Link>
         </div>
       </div>
     </div>

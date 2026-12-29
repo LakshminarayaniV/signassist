@@ -133,17 +133,17 @@ describe("Devices, Models & Responsive Layout", () => {
       </MemoryRouter>
     );
 
-    expect(await screen.findByText(/PENDING/i)).toBeInTheDocument();
+    expect((await screen.findAllByText(/Checking/i)).length).toBeGreaterThan(0);
     expect(container.textContent).not.toContain("weights_path");
     expect(container.textContent).not.toContain(".npz");
 
-    await user.click(screen.getByRole("button", { name: /^validate$/i }));
-    expect(await screen.findByText(/validated successfully/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /check model/i }));
+    expect(await screen.findByText(/your model is ready to use!/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /^activate$/i }));
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: /activate model/i }));
-    expect(await screen.findByText(/model artifact activated/i)).toBeInTheDocument();
+    expect(await screen.findByText(/currently in use/i)).toBeInTheDocument();
   });
 
   it("toggles responsive mobile navigation menu cleanly", async () => {

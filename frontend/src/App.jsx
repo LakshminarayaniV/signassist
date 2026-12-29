@@ -17,6 +17,8 @@ import GesturesPage from "./pages/GesturesPage";
 import DevicesPage from "./pages/DevicesPage";
 import ModelsPage from "./pages/ModelsPage";
 import GetStartedPage from "./pages/GetStartedPage";
+import ActivityHistoryPage from "./pages/ActivityHistoryPage";
+import ProfileSettingsPage from "./pages/ProfileSettingsPage";
 
 function ProtectedRoutes() {
   const { isAuthenticated } = useAuth();
@@ -24,6 +26,8 @@ function ProtectedRoutes() {
   if (!isAuthenticated) {
     return (
       <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/home" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/verify-email" element={<VerifyEmailPage />} />
@@ -31,10 +35,10 @@ function ProtectedRoutes() {
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
-        <Route path="/home" element={<LandingPage />} />
         <Route path="/desktop-app" element={<DesktopAppPage />} />
+        <Route path="/download" element={<DesktopAppPage />} />
         <Route path="/tutorials" element={<TutorialsPage />} />
-        <Route path="*" element={<LoginPage />} />
+        <Route path="*" element={<LandingPage />} />
       </Routes>
     );
   }
@@ -43,12 +47,18 @@ function ProtectedRoutes() {
     <Routes>
       <Route element={<Layout />}>
         <Route path="/" element={<DashboardPage />} />
+        <Route path="/get-started" element={<GetStartedPage />} />
         <Route path="/gestures" element={<GesturesPage />} />
+        <Route path="/activities" element={<ActivityHistoryPage />} />
+        <Route path="/history" element={<ActivityHistoryPage />} />
         <Route path="/devices" element={<DevicesPage />} />
         <Route path="/models" element={<ModelsPage />} />
-        <Route path="/get-started" element={<GetStartedPage />} />
-        <Route path="/tutorials" element={<TutorialsPage />} />
         <Route path="/desktop-app" element={<DesktopAppPage />} />
+        <Route path="/download" element={<DesktopAppPage />} />
+        <Route path="/profile" element={<ProfileSettingsPage />} />
+        <Route path="/settings" element={<ProfileSettingsPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/terms" element={<TermsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

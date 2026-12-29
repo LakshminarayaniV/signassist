@@ -8,10 +8,11 @@ const TONE_MAP = {
   neutral: "sa-badge-neutral",
 };
 
-export default function StatusBadge({ tone = "neutral", children }) {
+// `status` and `variant` are used by the Activity History and Profile pages.
+export default function StatusBadge({ tone, variant, status, children }) {
   return (
-    <span className={`sa-badge ${TONE_MAP[tone] || TONE_MAP.neutral}`}>
-      {children}
+    <span className={`sa-badge ${TONE_MAP[tone || variant] || TONE_MAP.neutral}`}>
+      {children ?? status}
     </span>
   );
 }

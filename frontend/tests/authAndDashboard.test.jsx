@@ -22,12 +22,13 @@ describe("Authentication & Dashboard Overview", () => {
       )
     );
 
+    window.history.pushState({}, "", "/login");
     render(<App />);
     expect(screen.getByRole("button", { name: /sign in/i })).toBeInTheDocument();
     expect(screen.queryByText(/create account/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/sign up/i)).not.toBeInTheDocument();
 
-    await user.type(screen.getByLabelText(/cloud email/i), "alice@example.com");
+    await user.type(screen.getByLabelText(/username or email/i), "alice@example.com");
     await user.type(screen.getByLabelText(/password/i), "WrongPass123");
     await user.click(screen.getByRole("button", { name: /sign in/i }));
 
@@ -83,8 +84,9 @@ describe("Authentication & Dashboard Overview", () => {
       })
     );
 
+    window.history.pushState({}, "", "/login");
     render(<App />);
-    await user.type(screen.getByLabelText(/cloud email/i), "alice@signassist.local");
+    await user.type(screen.getByLabelText(/username or email/i), "alice@signassist.local");
     await user.type(screen.getByLabelText(/password/i), "StrongPassword123!");
     await user.click(screen.getByRole("button", { name: /sign in/i }));
 
@@ -96,7 +98,7 @@ describe("Authentication & Dashboard Overview", () => {
     await user.click(screen.getByRole("button", { name: /retry/i }));
     expect(await screen.findByText(/no gestures synced yet/i)).toBeInTheDocument();
     expect(screen.getByText(/no devices connected/i)).toBeInTheDocument();
-    expect(screen.getByDisplayValue("Alice")).toBeInTheDocument();
+    expect(screen.getAllByText(/Alice/i).length).toBeGreaterThan(0);
 
     // Verify no persistent storage tokens leaked
     expect(localStorage.length).toBe(0);
@@ -106,7 +108,7 @@ describe("Authentication & Dashboard Overview", () => {
     // Sign Out blacklists refresh token and wipes memory
     await user.click(screen.getByRole("button", { name: /sign out/i }));
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /sign in/i })).toBeInTheDocument();
+      expect(screen.getAllByRole("link", { name: /sign in/i }).length).toBeGreaterThan(0);
     });
     expect(blacklistSpy).toHaveBeenCalledWith({ refresh: "ref-1" });
     expect(getAccessToken()).toBeNull();
