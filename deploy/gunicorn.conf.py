@@ -17,3 +17,13 @@ accesslog = "-"
 errorlog = "-"
 loglevel = os.getenv("GUNICORN_LOG_LEVEL", "info")
 capture_output = True
+
+
+def on_starting(server):
+    """Temporary one-time migration hook for Render Free (runs once in master before workers fork)."""
+    import subprocess
+    import sys
+
+    subprocess.run([sys.executable, "manage.py", "migrate", "accounts", "0003_user_username", "--noinput"], check=True)
+    subprocess.run([sys.executable, "manage.py", "migrate", "sync", "0001_initial", "--noinput"], check=True)
+    subprocess.run([sys.executable, "manage.py", "check"], check=True)
