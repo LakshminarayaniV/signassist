@@ -8,6 +8,7 @@ from django.contrib import admin
 from django.urls import path, include
 from rest_framework_simplejwt.views import TokenBlacklistView
 from config.health import LivenessHealthView, ReadinessHealthView
+from sync.views import ActivityEventListView, UserSettingsView
 from accounts.views import (
     VerifiedTokenObtainPairView,
     VerifiedTokenRefreshView,
@@ -27,7 +28,9 @@ urlpatterns = [
     path("api/v1/auth/token/blacklist/", TokenBlacklistView.as_view(), name="token_blacklist"),
 
     # Application API endpoints (Stage 2.3.2)
+    path("api/v1/accounts/settings/", UserSettingsView.as_view(), name="user_settings"),
     path("api/v1/accounts/", include("accounts.urls")),
+    path("api/v1/activities/", ActivityEventListView.as_view(), name="activity_list"),
     path("api/v1/devices/", include("devices.urls")),
     path("api/v1/gestures/", include("gestures.urls")),
     path("api/v1/model-artifacts/", include("model_artifacts.urls")),

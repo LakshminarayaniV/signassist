@@ -83,6 +83,13 @@ class User(AbstractBaseUser, PermissionsMixin):
         db_index=True,
         help_text="Primary login credential. Must be unique across all accounts.",
     )
+    username = models.CharField(
+        max_length=150,
+        unique=True,
+        null=True,
+        blank=True,
+        help_text="Unique username for login across website and desktop.",
+    )
     display_name = models.CharField(
         max_length=100,
         blank=True,

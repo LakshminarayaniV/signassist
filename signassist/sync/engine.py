@@ -469,6 +469,45 @@ class SyncEngine:
                 )
                 applied_tombstones += cur.rowcount
 
+            # 1b. Apply remote user_settings if no unsent local settings exist
+            remote_settings = page.get("user_settings")
+            if isinstance(remote_settings, dict):
+                s_uuid = remote_settings.get("uuid")
+                if not s_uuid or not self.outbox.has_pending_for_entity(
+                    conn, local_user_id, "user_settings", str(s_uuid)
+                ):
+                    rec_cfg = remote_settings.get("recognition_settings") or {}
+                    pref_cfg = remote_settings.get("preferences") or {}
+                    merged_cfg = {**pref_cfg, **rec_cfg}
+                    for k, v in merged_cfg.items():
+                        cur.execute(
+                            """
+                            INSERT INTO user_settings (user_id, setting_key, setting_value, updated_at)
+                            VALUES (?, ?, ?, CURRENT_TIMESTAMP)
+                            ON CONFLICT(user_id, setting_key) DO UPDATE SET
+                                setting_value = excluded.setting_value,
+                                updated_at = CURRENT_TIMESTAMP
+                            """,
+                            (local_user_id, str(k), str(v)),
+                        )
+
+            # 1c. Apply remote activity_events directly to app_logs without re-enqueuing
+            for ev in page.get("activity_events") or []:
+                ev_title = str(ev.get("title") or ev.get("activity_type") or "INFO")[:32]
+                ev_detail = str(ev.get("detail") or "")
+                ev_ts = str(ev.get("occurred_at") or "")
+                if not ev_detail:
+                    continue
+                exists = cur.execute(
+                    "SELECT 1 FROM app_logs WHERE user_id = ? AND log_level = ? AND message = ? LIMIT 1",
+                    (local_user_id, ev_title, ev_detail),
+                ).fetchone()
+                if not exists:
+                    cur.execute(
+                        "INSERT INTO app_logs (user_id, log_level, message, created_at) VALUES (?, ?, ?, COALESCE(NULLIF(?, ''), CURRENT_TIMESTAMP))",
+                        (local_user_id, ev_title, ev_detail, ev_ts),
+                    )
+
             # 2. Upsert pulled gestures (never overwrite unsent local mutations)
             for g in page.get("gestures") or []:
                 g_uuid = str(g["uuid"])

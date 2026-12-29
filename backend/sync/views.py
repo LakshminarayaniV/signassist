@@ -144,3 +144,107 @@ class SyncPullView(APIView):
             )
         except PermissionDenied as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_403_FORBIDDEN)
+
+
+class UserSettingsView(APIView):
+    """GET/PATCH authenticated user's synchronized recognition settings and preferences."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        from django.utils import timezone
+        from .models import UserSettings
+
+        obj, _ = UserSettings.objects.get_or_create(
+            user=request.user,
+            defaults={"updated_at": timezone.now()},
+        )
+        return Response(
+            {
+                "uuid": str(obj.uuid),
+                "recognition_settings": obj.recognition_settings,
+                "preferences": obj.preferences,
+                "theme": obj.theme,
+                "version": obj.version,
+                "updated_at": obj.updated_at.isoformat(),
+            }
+        )
+
+    def patch(self, request):
+        from django.utils import timezone
+        from .models import UserSettings
+
+        obj, _ = UserSettings.objects.get_or_create(
+            user=request.user,
+            defaults={"updated_at": timezone.now()},
+        )
+        expected_version = request.data.get("version")
+        if expected_version is not None and int(expected_version) != obj.version:
+            return Response(
+                {"detail": "Settings version conflict. Refresh before updating.", "current_version": obj.version},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        if "recognition_settings" in request.data and isinstance(request.data["recognition_settings"], dict):
+            obj.recognition_settings = {**obj.recognition_settings, **request.data["recognition_settings"]}
+        if "preferences" in request.data and isinstance(request.data["preferences"], dict):
+            obj.preferences = {**obj.preferences, **request.data["preferences"]}
+        if "theme" in request.data and isinstance(request.data["theme"], str):
+            obj.theme = request.data["theme"].strip()[:32] or obj.theme
+        obj.version += 1
+        obj.updated_at = timezone.now()
+        obj.save(update_fields=["recognition_settings", "preferences", "theme", "version", "updated_at"])
+        return Response(
+            {
+                "uuid": str(obj.uuid),
+                "recognition_settings": obj.recognition_settings,
+                "preferences": obj.preferences,
+                "theme": obj.theme,
+                "version": obj.version,
+                "updated_at": obj.updated_at.isoformat(),
+            }
+        )
+
+
+class ActivityEventListView(APIView):
+    """Paginated, filterable activity history for the authenticated user."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        from rest_framework.pagination import PageNumberPagination
+        from .models import ActivityEvent
+
+        qs = ActivityEvent.objects.filter(user=request.user).select_related("device").order_by("-occurred_at", "-id")
+        device_id = request.query_params.get("device_id")
+        if device_id:
+            qs = qs.filter(device_id=device_id)
+        activity_type = request.query_params.get("activity_type")
+        if activity_type:
+            qs = qs.filter(activity_type=activity_type)
+        date_from = request.query_params.get("from")
+        if date_from:
+            qs = qs.filter(occurred_at__date__gte=date_from)
+        date_to = request.query_params.get("to")
+        if date_to:
+            qs = qs.filter(occurred_at__date__lte=date_to)
+
+        paginator = PageNumberPagination()
+        paginator.page_size = 50
+        page = paginator.paginate_queryset(qs, request)
+        items = [
+            {
+                "id": str(ev.uuid),
+                "activity_type": ev.activity_type,
+                "title": ev.title,
+                "detail": ev.detail,
+                "metadata": ev.metadata,
+                "device_id": str(ev.device_id) if ev.device_id else None,
+                "device_name": ev.device.device_name if ev.device else None,
+                "occurred_at": ev.occurred_at.isoformat(),
+            }
+            for ev in (page if page is not None else qs)
+        ]
+        if page is not None:
+            return paginator.get_paginated_response(items)
+        return Response({"count": len(items), "results": items})

@@ -92,6 +92,7 @@ class PublicRegisterView(APIView):
         with transaction.atomic():
             user = User.objects.create_user(
                 email=data["email"],
+                username=data["username"],
                 password=data["password"],
                 display_name=data.get("display_name", ""),
                 email_verified=False,

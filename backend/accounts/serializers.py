@@ -1,3 +1,4 @@
+import re
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 from rest_framework.exceptions import AuthenticationFailed
@@ -15,6 +16,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "uuid",
+            "username",
             "email",
             "display_name",
             "email_verified",
@@ -24,6 +26,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
         read_only_fields = [
             "id",
             "uuid",
+            "username",
             "email",
             "email_verified",
             "date_joined",
@@ -35,9 +38,21 @@ class UserProfileSerializer(serializers.ModelSerializer):
 
 
 class PublicRegisterSerializer(serializers.Serializer):
+    username = serializers.CharField(min_length=3, max_length=150)
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True, min_length=8)
+    confirm_password = serializers.CharField(write_only=True, min_length=8)
     display_name = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
+
+    def validate_username(self, value):
+        cleaned = (value or "").strip()
+        if not re.fullmatch(r"[A-Za-z0-9_.-]{3,150}", cleaned):
+            raise serializers.ValidationError(
+                "Username must be 3-150 characters and contain only letters, numbers, '.', '_', or '-'."
+            )
+        if User.objects.filter(username__iexact=cleaned).exists():
+            raise serializers.ValidationError("An account with this username already exists.")
+        return cleaned
 
     def validate_email(self, value):
         normalized = User.objects.normalize_email(value).strip().lower()
@@ -51,6 +66,11 @@ class PublicRegisterSerializer(serializers.Serializer):
 
     def validate_display_name(self, value):
         return (value or "").strip()
+
+    def validate(self, attrs):
+        if attrs.get("password") != attrs.get("confirm_password"):
+            raise serializers.ValidationError({"confirm_password": "Passwords do not match."})
+        return attrs
 
 
 class EmailVerificationSerializer(serializers.Serializer):
@@ -96,7 +116,32 @@ class ChangePasswordSerializer(serializers.Serializer):
 
 
 class VerifiedTokenObtainPairSerializer(TokenObtainPairSerializer):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Allow login with either username or email (sent as email, username, or identifier)
+        self.fields[self.username_field].required = False
+        self.fields["username"] = serializers.CharField(required=False, write_only=True)
+        self.fields["identifier"] = serializers.CharField(required=False, write_only=True)
+
     def validate(self, attrs):
+        raw_identifier = (
+            attrs.get(self.username_field)
+            or attrs.get("identifier")
+            or attrs.get("username")
+            or ""
+        ).strip()
+        if not raw_identifier:
+            raise AuthenticationFailed(
+                detail="Username or email is required.",
+                code="missing_identifier",
+            )
+        if "@" in raw_identifier:
+            matched = User.objects.filter(email__iexact=raw_identifier).first()
+            attrs[self.username_field] = matched.email if matched else raw_identifier.lower()
+        else:
+            matched = User.objects.filter(username__iexact=raw_identifier).first()
+            attrs[self.username_field] = matched.email if matched else raw_identifier
+
         data = super().validate(attrs)
         if not getattr(self.user, "email_verified", True):
             raise AuthenticationFailed(

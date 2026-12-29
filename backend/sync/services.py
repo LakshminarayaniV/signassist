@@ -14,6 +14,7 @@ from devices.models import Device
 from gestures.models import Gesture, GestureSample, GestureMapping
 from gestures.serializers import validate_sample_coordinates
 from idempotency.models import OutboxMessage, TombstoneCompactionCheckpoint
+from .models import ActivityEvent, UserSettings
 from model_artifacts.models import ModelArtifact
 
 
@@ -187,6 +188,98 @@ class SyncEngineService:
                         results.append({"mutation_id": mut_id, "status": "SUCCESS", "entity_uuid": str(entity_uuid)})
 
                 # -------------------------------------------------------------
+                # 4. USER SETTINGS MUTATIONS (Optimistic Version/Timestamp)
+                # -------------------------------------------------------------
+                elif entity_type == "user_settings":
+                    if op == "UPSERT":
+                        settings_obj, created = UserSettings.objects.get_or_create(
+                            user=user,
+                            defaults={"updated_at": now},
+                        )
+                        expected_version = data.get("version")
+                        if (
+                            not created
+                            and expected_version is not None
+                            and int(expected_version) < settings_obj.version
+                        ):
+                            results.append(
+                                {
+                                    "mutation_id": mut_id,
+                                    "status": "CONFLICT",
+                                    "entity_uuid": str(settings_obj.uuid),
+                                    "server_version": settings_obj.version,
+                                }
+                            )
+                            continue
+
+                        if isinstance(data.get("recognition_settings"), dict):
+                            settings_obj.recognition_settings = {
+                                **settings_obj.recognition_settings,
+                                **data["recognition_settings"],
+                            }
+                        if isinstance(data.get("preferences"), dict):
+                            settings_obj.preferences = {
+                                **settings_obj.preferences,
+                                **data["preferences"],
+                            }
+                        if isinstance(data.get("theme"), str) and data["theme"].strip():
+                            settings_obj.theme = data["theme"].strip()[:32]
+                        settings_obj.version += 1
+                        settings_obj.updated_at = now
+                        settings_obj.save(
+                            update_fields=[
+                                "recognition_settings",
+                                "preferences",
+                                "theme",
+                                "version",
+                                "updated_at",
+                            ]
+                        )
+                        results.append(
+                            {
+                                "mutation_id": mut_id,
+                                "status": "SUCCESS",
+                                "entity_uuid": str(settings_obj.uuid),
+                                "version": settings_obj.version,
+                            }
+                        )
+
+                # -------------------------------------------------------------
+                # 5. ACTIVITY EVENT MUTATIONS (Idempotent Append by UUID)
+                # -------------------------------------------------------------
+                elif entity_type == "activity_event":
+                    if op == "UPSERT":
+                        if ActivityEvent.objects.filter(uuid=entity_uuid).exclude(user=user).exists():
+                            raise ValidationError(
+                                f"Mutation {mut_id}: Activity UUID {entity_uuid} belongs to another user."
+                            )
+                        occurred_at = now
+                        if data.get("occurred_at"):
+                            try:
+                                occurred_at = cls._parse_iso_datetime(data["occurred_at"])
+                            except Exception:
+                                occurred_at = now
+                        ActivityEvent.objects.get_or_create(
+                            user=user,
+                            uuid=entity_uuid,
+                            defaults={
+                                "device": device,
+                                "activity_type": str(data.get("activity_type") or "desktop_event")[:64],
+                                "title": str(data.get("title") or "")[:255],
+                                "detail": str(data.get("detail") or ""),
+                                "metadata": data.get("metadata") if isinstance(data.get("metadata"), dict) else {},
+                                "occurred_at": occurred_at,
+                            },
+                        )
+                        results.append(
+                            {
+                                "mutation_id": mut_id,
+                                "status": "SUCCESS",
+                                "entity_uuid": str(entity_uuid),
+                            }
+                        )
+
+                # -------------------------------------------------------------
                 # 2. GESTURE SAMPLE MUTATIONS (Append-Only)
                 # -------------------------------------------------------------
                 elif entity_type == "gesture_sample":
@@ -260,6 +353,98 @@ class SyncEngineService:
                         results.append({"mutation_id": mut_id, "status": "SUCCESS", "entity_uuid": str(entity_uuid)})
 
                 # -------------------------------------------------------------
+                # 4. USER SETTINGS MUTATIONS (Optimistic Version/Timestamp)
+                # -------------------------------------------------------------
+                elif entity_type == "user_settings":
+                    if op == "UPSERT":
+                        settings_obj, created = UserSettings.objects.get_or_create(
+                            user=user,
+                            defaults={"updated_at": now},
+                        )
+                        expected_version = data.get("version")
+                        if (
+                            not created
+                            and expected_version is not None
+                            and int(expected_version) < settings_obj.version
+                        ):
+                            results.append(
+                                {
+                                    "mutation_id": mut_id,
+                                    "status": "CONFLICT",
+                                    "entity_uuid": str(settings_obj.uuid),
+                                    "server_version": settings_obj.version,
+                                }
+                            )
+                            continue
+
+                        if isinstance(data.get("recognition_settings"), dict):
+                            settings_obj.recognition_settings = {
+                                **settings_obj.recognition_settings,
+                                **data["recognition_settings"],
+                            }
+                        if isinstance(data.get("preferences"), dict):
+                            settings_obj.preferences = {
+                                **settings_obj.preferences,
+                                **data["preferences"],
+                            }
+                        if isinstance(data.get("theme"), str) and data["theme"].strip():
+                            settings_obj.theme = data["theme"].strip()[:32]
+                        settings_obj.version += 1
+                        settings_obj.updated_at = now
+                        settings_obj.save(
+                            update_fields=[
+                                "recognition_settings",
+                                "preferences",
+                                "theme",
+                                "version",
+                                "updated_at",
+                            ]
+                        )
+                        results.append(
+                            {
+                                "mutation_id": mut_id,
+                                "status": "SUCCESS",
+                                "entity_uuid": str(settings_obj.uuid),
+                                "version": settings_obj.version,
+                            }
+                        )
+
+                # -------------------------------------------------------------
+                # 5. ACTIVITY EVENT MUTATIONS (Idempotent Append by UUID)
+                # -------------------------------------------------------------
+                elif entity_type == "activity_event":
+                    if op == "UPSERT":
+                        if ActivityEvent.objects.filter(uuid=entity_uuid).exclude(user=user).exists():
+                            raise ValidationError(
+                                f"Mutation {mut_id}: Activity UUID {entity_uuid} belongs to another user."
+                            )
+                        occurred_at = now
+                        if data.get("occurred_at"):
+                            try:
+                                occurred_at = cls._parse_iso_datetime(data["occurred_at"])
+                            except Exception:
+                                occurred_at = now
+                        ActivityEvent.objects.get_or_create(
+                            user=user,
+                            uuid=entity_uuid,
+                            defaults={
+                                "device": device,
+                                "activity_type": str(data.get("activity_type") or "desktop_event")[:64],
+                                "title": str(data.get("title") or "")[:255],
+                                "detail": str(data.get("detail") or ""),
+                                "metadata": data.get("metadata") if isinstance(data.get("metadata"), dict) else {},
+                                "occurred_at": occurred_at,
+                            },
+                        )
+                        results.append(
+                            {
+                                "mutation_id": mut_id,
+                                "status": "SUCCESS",
+                                "entity_uuid": str(entity_uuid),
+                            }
+                        )
+
+                # -------------------------------------------------------------
                 # 3. GESTURE MAPPING MUTATIONS (Single-Active Invariant)
                 # -------------------------------------------------------------
                 elif entity_type == "gesture_mapping":
@@ -324,6 +509,98 @@ class SyncEngineService:
                                 status="PENDING",
                             )
                         results.append({"mutation_id": mut_id, "status": "SUCCESS", "entity_uuid": str(entity_uuid)})
+
+                # -------------------------------------------------------------
+                # 4. USER SETTINGS MUTATIONS (Optimistic Version/Timestamp)
+                # -------------------------------------------------------------
+                elif entity_type == "user_settings":
+                    if op == "UPSERT":
+                        settings_obj, created = UserSettings.objects.get_or_create(
+                            user=user,
+                            defaults={"updated_at": now},
+                        )
+                        expected_version = data.get("version")
+                        if (
+                            not created
+                            and expected_version is not None
+                            and int(expected_version) < settings_obj.version
+                        ):
+                            results.append(
+                                {
+                                    "mutation_id": mut_id,
+                                    "status": "CONFLICT",
+                                    "entity_uuid": str(settings_obj.uuid),
+                                    "server_version": settings_obj.version,
+                                }
+                            )
+                            continue
+
+                        if isinstance(data.get("recognition_settings"), dict):
+                            settings_obj.recognition_settings = {
+                                **settings_obj.recognition_settings,
+                                **data["recognition_settings"],
+                            }
+                        if isinstance(data.get("preferences"), dict):
+                            settings_obj.preferences = {
+                                **settings_obj.preferences,
+                                **data["preferences"],
+                            }
+                        if isinstance(data.get("theme"), str) and data["theme"].strip():
+                            settings_obj.theme = data["theme"].strip()[:32]
+                        settings_obj.version += 1
+                        settings_obj.updated_at = now
+                        settings_obj.save(
+                            update_fields=[
+                                "recognition_settings",
+                                "preferences",
+                                "theme",
+                                "version",
+                                "updated_at",
+                            ]
+                        )
+                        results.append(
+                            {
+                                "mutation_id": mut_id,
+                                "status": "SUCCESS",
+                                "entity_uuid": str(settings_obj.uuid),
+                                "version": settings_obj.version,
+                            }
+                        )
+
+                # -------------------------------------------------------------
+                # 5. ACTIVITY EVENT MUTATIONS (Idempotent Append by UUID)
+                # -------------------------------------------------------------
+                elif entity_type == "activity_event":
+                    if op == "UPSERT":
+                        if ActivityEvent.objects.filter(uuid=entity_uuid).exclude(user=user).exists():
+                            raise ValidationError(
+                                f"Mutation {mut_id}: Activity UUID {entity_uuid} belongs to another user."
+                            )
+                        occurred_at = now
+                        if data.get("occurred_at"):
+                            try:
+                                occurred_at = cls._parse_iso_datetime(data["occurred_at"])
+                            except Exception:
+                                occurred_at = now
+                        ActivityEvent.objects.get_or_create(
+                            user=user,
+                            uuid=entity_uuid,
+                            defaults={
+                                "device": device,
+                                "activity_type": str(data.get("activity_type") or "desktop_event")[:64],
+                                "title": str(data.get("title") or "")[:255],
+                                "detail": str(data.get("detail") or ""),
+                                "metadata": data.get("metadata") if isinstance(data.get("metadata"), dict) else {},
+                                "occurred_at": occurred_at,
+                            },
+                        )
+                        results.append(
+                            {
+                                "mutation_id": mut_id,
+                                "status": "SUCCESS",
+                                "entity_uuid": str(entity_uuid),
+                            }
+                        )
 
         return {
             "batch_id": str(batch_id),
@@ -463,6 +740,21 @@ class SyncEngineService:
                 "activated_at": active_artifact.activated_at.isoformat() if active_artifact.activated_at else None,
             }
 
+        # 3b. User settings snapshot
+        settings_obj = UserSettings.objects.filter(user=user).first()
+        user_settings_data = (
+            {
+                "uuid": str(settings_obj.uuid),
+                "recognition_settings": settings_obj.recognition_settings,
+                "preferences": settings_obj.preferences,
+                "theme": settings_obj.theme,
+                "version": settings_obj.version,
+                "updated_at": settings_obj.updated_at.isoformat(),
+            }
+            if settings_obj
+            else None
+        )
+
         # 4. Query deleted entity tombstones from outbox
         deleted_gestures = []
         deleted_mappings = []
@@ -556,4 +848,17 @@ class SyncEngineService:
             "deleted_mappings": deleted_mappings,
             "deleted_samples": deleted_samples,
             "active_model": active_model_data,
+            "user_settings": user_settings_data,
+            "activity_events": [
+                {
+                    "uuid": str(ev.uuid),
+                    "activity_type": ev.activity_type,
+                    "title": ev.title,
+                    "detail": ev.detail,
+                    "metadata": ev.metadata,
+                    "device_id": str(ev.device_id) if ev.device_id else None,
+                    "occurred_at": ev.occurred_at.isoformat(),
+                }
+                for ev in ActivityEvent.objects.filter(user=user).order_by("-occurred_at", "-id")[:limit]
+            ],
         }

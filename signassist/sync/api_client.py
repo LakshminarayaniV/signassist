@@ -292,6 +292,27 @@ class CloudAPIClient:
                 pass
 
     # --- Auth & Accounts ---
+    def register_account(
+        self,
+        username: str,
+        email: str,
+        password: str,
+        confirm_password: str,
+        display_name: str = "",
+    ) -> dict:
+        return self._request(
+            "POST",
+            "/api/v1/accounts/register/",
+            json_body={
+                "username": username,
+                "email": email,
+                "password": password,
+                "confirm_password": confirm_password,
+                "display_name": display_name,
+            },
+            auth_required=False,
+        )
+
     def obtain_token(self, email: str, password: str) -> dict:
         return self._request(
             "POST",

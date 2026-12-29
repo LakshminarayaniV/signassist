@@ -171,26 +171,29 @@ class Milestone42SyncTriggersAndErrorFeedbackTests(unittest.TestCase):
         dm.sync_coordinator = mock_coord
         dm.load_dataset_table = mock.MagicMock()
 
-        with mock.patch("modules.dataset_manager.ctk.CTkInputDialog") as dlg_cls:
-            dlg_cls.return_value.get_input.return_value = "WaveRenamed"
-            dm.rename_gesture(gid, "Wave")
-        self.assertEqual(mock_coord.trigger_manual_sync.call_count, 1)
+        with mock.patch("modules.dataset_manager.messagebox") as mb:
+            mb.askyesno.return_value = True
+            with mock.patch("modules.dataset_manager.ctk.CTkInputDialog") as dlg_cls:
+                dlg_cls.return_value.get_input.return_value = "WaveRenamed"
+                dm.rename_gesture(gid, "Wave")
+            self.assertEqual(mock_coord.trigger_manual_sync.call_count, 1)
 
-        import_file = os.path.join(self.tmpdir, "import.json")
-        with open(import_file, "w") as f:
-            json.dump([{"name": "Pinch", "hand_type": "single", "samples": []}], f)
-        with mock.patch("modules.dataset_manager.filedialog.askopenfilename", return_value=import_file):
-            dm.import_dataset()
-        self.assertEqual(mock_coord.trigger_manual_sync.call_count, 2)
+            import_file = os.path.join(self.tmpdir, "import.json")
+            with open(import_file, "w") as f:
+                json.dump([{"name": "Pinch", "hand_type": "single", "samples": []}], f)
+            with mock.patch("modules.dataset_manager.filedialog.askopenfilename", return_value=import_file):
+                dm.import_dataset()
+            self.assertEqual(mock_coord.trigger_manual_sync.call_count, 2)
 
-        dm.delete_gesture(gid)
-        self.assertEqual(mock_coord.trigger_manual_sync.call_count, 3)
+            dm.delete_gesture(gid)
+            self.assertEqual(mock_coord.trigger_manual_sync.call_count, 3)
 
         # GestureMapperFrame save_mapping sync trigger
         pinch_id = [g["id"] for g in self.db.get_user_gestures(self.uid) if g["name"] == "Pinch"][0]
         gm = GestureMapperFrame.__new__(GestureMapperFrame)
         gm.db_manager = self.db
         gm.user = {"id": self.uid}
+        gm.gestures = self.db.get_user_gestures(self.uid)
         gm.predictor = mock.MagicMock()
         gm.sync_coordinator = mock_coord
         gm.combo_gesture = mock.MagicMock()

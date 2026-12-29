@@ -865,6 +865,57 @@ class DatabaseManager:
                 "INSERT INTO app_logs (user_id, log_level, message) VALUES (?, ?, ?)",
                 (user_id, level, message)
             )
+            if user_id is not None:
+                from sync.outbox import OutboxRepository
+                OutboxRepository.enqueue(
+                    conn,
+                    local_user_id=user_id,
+                    entity_type="activity_event",
+                    entity_uuid=str(uuid.uuid4()),
+                    operation="UPSERT",
+                    payload={
+                        "activity_type": f"desktop_{str(level).lower()}",
+                        "title": str(level),
+                        "detail": str(message),
+                    },
+                )
+            conn.commit()
+
+    def get_user_settings(self, user_id):
+        if user_id is None:
+            raise ValueError("user_id is required to retrieve settings.")
+        with self.get_connection() as conn:
+            rows = conn.execute(
+                "SELECT setting_key, setting_value FROM user_settings WHERE user_id = ?",
+                (user_id,),
+            ).fetchall()
+            return {r["setting_key"]: r["setting_value"] for r in rows}
+
+    def save_user_settings(self, user_id, settings_dict: dict, enqueue_sync: bool = True):
+        if user_id is None:
+            raise ValueError("user_id is required to save settings.")
+        with self.get_connection() as conn:
+            for k, v in (settings_dict or {}).items():
+                conn.execute(
+                    """
+                    INSERT INTO user_settings (user_id, setting_key, setting_value, updated_at)
+                    VALUES (?, ?, ?, CURRENT_TIMESTAMP)
+                    ON CONFLICT(user_id, setting_key) DO UPDATE SET
+                        setting_value = excluded.setting_value,
+                        updated_at = CURRENT_TIMESTAMP
+                    """,
+                    (user_id, str(k), str(v)),
+                )
+            if enqueue_sync:
+                from sync.outbox import OutboxRepository
+                OutboxRepository.enqueue(
+                    conn,
+                    local_user_id=user_id,
+                    entity_type="user_settings",
+                    entity_uuid=str(uuid.uuid5(uuid.NAMESPACE_DNS, f"signassist-settings-{user_id}")),
+                    operation="UPSERT",
+                    payload={"recognition_settings": dict(settings_dict or {})},
+                )
             conn.commit()
 
     def get_logs(self, user_id=None, limit=100):

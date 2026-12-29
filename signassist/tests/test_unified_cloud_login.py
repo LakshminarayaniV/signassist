@@ -77,7 +77,7 @@ class TestUnifiedCloudLogin(unittest.TestCase):
         self.assertEqual(kwargs["email"], "alice@example.com")
         self.assertEqual(kwargs["tokens"], tokens)
         self.on_success.assert_called_once()
-        self.assertEqual(self.frame.login_status.text, "Success!")
+        self.assertEqual(self.frame.login_status.text, "Login successful!")
         self.assertEqual(self._count_users("alice@example.com"), 1)
 
     @patch("sync.api_client.CloudAPIClient")
@@ -91,7 +91,7 @@ class TestUnifiedCloudLogin(unittest.TestCase):
 
         self.on_success.assert_not_called()
         self.sync_coordinator.auth_manager.link_account.assert_not_called()
-        self.assertEqual(self.frame.login_status.text_color, "red")
+        self.assertEqual(self.frame.login_status.text_color, "#EF4444")
         self.assertEqual(self._count_users("bob@example.com"), 0)
 
     @patch("sync.api_client.CloudAPIClient")
@@ -102,7 +102,7 @@ class TestUnifiedCloudLogin(unittest.TestCase):
         self.frame._handle_login()
 
         self.on_success.assert_not_called()
-        self.assertIn("offline", self.frame.login_status.text.lower())
+        self.assertIn("cannot reach cloud server", self.frame.login_status.text.lower())
         self.assertEqual(self._count_users("netfail@example.com"), 0)
 
     @patch("sync.api_client.CloudAPIClient")
