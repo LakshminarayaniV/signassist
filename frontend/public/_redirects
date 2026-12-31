@@ -1,1 +1,2 @@
-/*  /index.html  200
+# Cloudflare Pages automatically serves /index.html for unmatched SPA routes.
+# An explicit "/* /index.html 200" rule triggers an infinite-loop warning on Cloudflare Pages.
