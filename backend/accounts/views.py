@@ -1,5 +1,9 @@
+import logging
+import smtplib
 from datetime import timedelta
 from urllib.parse import quote
+
+logger = logging.getLogger(__name__)
 
 from django.conf import settings
 from django.core.mail import send_mail
@@ -104,7 +108,21 @@ class PublicRegisterView(APIView):
                 purpose=AccountActionToken.PURPOSE_VERIFY_EMAIL,
                 ttl=timedelta(hours=24),
             )
-        _send_verification_email(user, raw_token)
+        try:
+            _send_verification_email(user, raw_token)
+        except (smtplib.SMTPException, OSError) as exc:
+            logger.warning("Verification email delivery failed for user_id=%s: %s", user.id, exc.__class__.__name__)
+            return Response(
+                {
+                    "detail": (
+                        "Account created, but we could not send the verification email right now. "
+                        "Please use Resend Verification shortly."
+                    ),
+                    "email": user.email,
+                    "email_verified": False,
+                },
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
         return Response(
             {
                 "detail": "Registration successful. Please check your email to verify your account.",
@@ -163,7 +181,14 @@ class ResendVerificationView(APIView):
                 purpose=AccountActionToken.PURPOSE_VERIFY_EMAIL,
                 ttl=timedelta(hours=24),
             )
-            _send_verification_email(user, raw_token)
+            try:
+                _send_verification_email(user, raw_token)
+            except (smtplib.SMTPException, OSError) as exc:
+                logger.warning("Resend verification email failed for user_id=%s: %s", user.id, exc.__class__.__name__)
+                return Response(
+                    {"detail": "Unable to send verification email right now. Please try again shortly."},
+                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
+                )
 
         return Response(
             {
