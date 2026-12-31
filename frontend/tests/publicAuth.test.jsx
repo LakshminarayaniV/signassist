@@ -46,7 +46,6 @@ describe("Stage 5.1 Public Auth Flows", () => {
     const user = userEvent.setup();
     renderRoute("/register");
 
-    await user.type(screen.getByLabelText(/display name/i), "Alice");
     await user.type(screen.getByLabelText(/^username$/i), "alice_user");
     await user.type(screen.getByLabelText(/email address/i), "alice@example.com");
     await user.type(screen.getByLabelText(/^password$/i), "StrongPassword!2026");
@@ -59,7 +58,6 @@ describe("Stage 5.1 Public Auth Flows", () => {
       email: "alice@example.com",
       password: "StrongPassword!2026",
       confirm_password: "StrongPassword!2026",
-      display_name: "Alice",
     });
     expect(screen.getByLabelText(/email address/i)).toHaveValue("alice@example.com");
   });

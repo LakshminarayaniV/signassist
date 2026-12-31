@@ -88,13 +88,7 @@ class User(AbstractBaseUser, PermissionsMixin):
         unique=True,
         null=True,
         blank=True,
-        help_text="Unique username for login across website and desktop.",
-    )
-    display_name = models.CharField(
-        max_length=100,
-        blank=True,
-        default="",
-        help_text="User-chosen display name shown in the UI. Not required to be unique.",
+        help_text="Unique username for login and display across website and desktop.",
     )
     is_active = models.BooleanField(
         default=True,
@@ -145,10 +139,10 @@ class User(AbstractBaseUser, PermissionsMixin):
         return self.email
 
     def get_full_name(self) -> str:
-        return self.display_name or self.email
+        return self.username or self.email
 
     def get_short_name(self) -> str:
-        return self.display_name or self.email.split("@")[0]
+        return self.username or self.email.split("@")[0]
 
 
 class AccountActionToken(models.Model):

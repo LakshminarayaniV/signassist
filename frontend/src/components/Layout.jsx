@@ -132,7 +132,7 @@ export default function Layout() {
         <div className="sa-sidebar-footer">
           <div className="sa-user-chip">
             <div className="sa-user-chip-name">
-              {user?.display_name || user?.email || "Account"}
+              {user?.username || user?.email || "Account"}
             </div>
             <div className="sa-user-chip-email">{user?.email}</div>
           </div>

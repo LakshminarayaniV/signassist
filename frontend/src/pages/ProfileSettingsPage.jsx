@@ -7,7 +7,7 @@ import { formatDateTime } from "../utils/formatters";
 
 export default function ProfileSettingsPage() {
   const { user, updateDisplayName, logout } = useAuth();
-  const [displayName, setDisplayName] = useState(user?.display_name || "");
+  const [displayName, setDisplayName] = useState(user?.username || "");
   const [profileSaving, setProfileSaving] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState("");
@@ -27,8 +27,8 @@ export default function ProfileSettingsPage() {
   const [settingsSaving, setSettingsSaving] = useState(false);
 
   useEffect(() => {
-    setDisplayName(user?.display_name || "");
-  }, [user?.display_name]);
+    setDisplayName(user?.username || "");
+  }, [user?.username]);
 
   useEffect(() => {
     let active = true;

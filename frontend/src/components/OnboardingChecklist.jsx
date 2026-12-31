@@ -14,7 +14,7 @@ export function resolveDesktopDownloadUrl(rawUrl = import.meta.env.VITE_DESKTOP_
 export function buildVerifiedSteps({ user, devices, gestures, mappings, activeModel }) {
   const activeDevices = (devices || []).filter((d) => d.is_active);
   const activeMappings = (mappings || []).filter((m) => m.is_active);
-  const profileReady = Boolean(user?.email_verified !== false && user?.display_name?.trim());
+  const profileReady = Boolean(user?.email_verified !== false && user?.username?.trim());
 
   return [
     {
@@ -22,7 +22,7 @@ export function buildVerifiedSteps({ user, devices, gestures, mappings, activeMo
       title: "Verified account & display name",
       verified: profileReady,
       detail: profileReady
-        ? `Signed in as ${user?.display_name} (${user?.email})`
+        ? `Signed in as ${user?.username} (${user?.email})`
         : user?.email_verified === false
         ? "Verify your email address and set a display name below."
         : "Set a display name in the Cloud Profile card below.",

@@ -103,6 +103,19 @@ async function safeParseJson(response) {
   try {
     return JSON.parse(text);
   } catch {
+    const contentType = response.headers?.get?.("content-type") || "";
+    const trimmed = text.trim().toLowerCase();
+    const looksLikeHtml =
+      contentType.includes("text/html") ||
+      trimmed.startsWith("<!doctype") ||
+      trimmed.startsWith("<html") ||
+      trimmed.startsWith("<head") ||
+      trimmed.startsWith("<body");
+    if (looksLikeHtml) {
+      return {
+        detail: "Server returned an unexpected response. Please try again shortly.",
+      };
+    }
     return { detail: text.slice(0, 300) };
   }
 }

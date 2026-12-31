@@ -8,7 +8,6 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function RegisterPage() {
   const navigate = useNavigate();
-  const [displayName, setDisplayName] = useState("");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -66,7 +65,6 @@ export default function RegisterPage() {
         email: trimmedEmail,
         password,
         confirm_password: confirmPassword,
-        display_name: displayName.trim(),
       });
       navigate(`/verify-email?email=${encodeURIComponent(trimmedEmail)}&sent=1`, {
         replace: true,
@@ -119,22 +117,6 @@ export default function RegisterPage() {
       )}
 
       <form onSubmit={handleSubmit} noValidate>
-        <div className="sa-field">
-          <label htmlFor="reg-display-name" className="sa-label">
-            Display name (optional)
-          </label>
-          <input
-            id="reg-display-name"
-            className="sa-input"
-            type="text"
-            autoComplete="name"
-            placeholder="Your full name"
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-            disabled={submitting}
-          />
-        </div>
-
         <div className="sa-field">
           <label htmlFor="reg-username" className="sa-label">
             Username

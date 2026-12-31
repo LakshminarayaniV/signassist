@@ -61,7 +61,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const updateDisplayName = useCallback(async (displayName) => {
-    const updated = await signassistApi.updateProfile({ display_name: displayName });
+    const updated = await signassistApi.updateProfile({ username: displayName });
     setUser(updated);
     return updated;
   }, []);

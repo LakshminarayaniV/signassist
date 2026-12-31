@@ -479,16 +479,35 @@ class SyncEngine:
                     rec_cfg = remote_settings.get("recognition_settings") or {}
                     pref_cfg = remote_settings.get("preferences") or {}
                     merged_cfg = {**pref_cfg, **rec_cfg}
-                    for k, v in merged_cfg.items():
+                    if remote_settings.get("theme"):
+                        merged_cfg["theme"] = remote_settings["theme"]
+                    allowed_cols = {
+                        "camera_id": int,
+                        "detection_confidence": float,
+                        "tracking_confidence": float,
+                        "prediction_threshold": float,
+                        "cooldown_sec": float,
+                        "stability_frames": int,
+                        "pointer_smoothening": int,
+                        "pointer_click_threshold": float,
+                        "theme": str,
+                        "sound_enabled": int,
+                        "auto_start": int,
+                    }
+                    clean_remote = {
+                        k: caster(merged_cfg[k])
+                        for k, caster in allowed_cols.items()
+                        if k in merged_cfg and merged_cfg[k] is not None
+                    }
+                    if clean_remote:
                         cur.execute(
-                            """
-                            INSERT INTO user_settings (user_id, setting_key, setting_value, updated_at)
-                            VALUES (?, ?, ?, CURRENT_TIMESTAMP)
-                            ON CONFLICT(user_id, setting_key) DO UPDATE SET
-                                setting_value = excluded.setting_value,
-                                updated_at = CURRENT_TIMESTAMP
-                            """,
-                            (local_user_id, str(k), str(v)),
+                            "INSERT OR IGNORE INTO user_settings (user_id) VALUES (?)",
+                            (local_user_id,),
+                        )
+                        set_clause = ", ".join(f"{k} = ?" for k in clean_remote)
+                        cur.execute(
+                            f"UPDATE user_settings SET {set_clause} WHERE user_id = ?",
+                            [*clean_remote.values(), local_user_id],
                         )
 
             # 1c. Apply remote activity_events directly to app_logs without re-enqueuing
@@ -504,8 +523,8 @@ class SyncEngine:
                 ).fetchone()
                 if not exists:
                     cur.execute(
-                        "INSERT INTO app_logs (user_id, log_level, message, created_at) VALUES (?, ?, ?, COALESCE(NULLIF(?, ''), CURRENT_TIMESTAMP))",
-                        (local_user_id, ev_title, ev_detail, ev_ts),
+                        "INSERT INTO app_logs (user_id, log_level, message) VALUES (?, ?, ?)",
+                        (local_user_id, ev_title, ev_detail),
                     )
 
             # 2. Upsert pulled gestures (never overwrite unsent local mutations)

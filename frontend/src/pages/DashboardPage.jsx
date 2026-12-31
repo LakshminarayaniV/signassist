@@ -18,13 +18,13 @@ export default function DashboardPage() {
   const [activeModel, setActiveModel] = useState(null);
   const [summary, setSummary] = useState(null);
 
-  const [displayNameInput, setDisplayNameInput] = useState(user?.display_name || "");
+  const [displayNameInput, setDisplayNameInput] = useState(user?.username || "");
   const [profileSaving, setProfileSaving] = useState(false);
   const [feedback, setFeedback] = useState({ type: "", message: "" });
 
   useEffect(() => {
-    setDisplayNameInput(user?.display_name || "");
-  }, [user?.display_name]);
+    setDisplayNameInput(user?.username || "");
+  }, [user?.username]);
 
   const loadOverview = useCallback(async () => {
     setLoading(true);
@@ -120,7 +120,7 @@ export default function DashboardPage() {
       <section className="sa-welcome-banner">
         <div>
           <h2 style={{ margin: "0 0 6px", fontSize: 22 }}>
-            Welcome back, {user?.display_name || user?.email?.split("@")[0] || "User"}!
+            Welcome back, {user?.username || user?.email?.split("@")[0] || "User"}!
           </h2>
           <p style={{ margin: 0, fontSize: 14, color: "var(--text-secondary)" }}>
             {summary?.last_sync_at

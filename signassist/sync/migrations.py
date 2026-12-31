@@ -2,7 +2,7 @@ import os
 import uuid
 from datetime import datetime, timezone
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 
 def _table_exists(cursor, table_name: str) -> bool:
@@ -145,7 +145,7 @@ def apply_stage3_migrations(db_manager):
             CREATE TABLE IF NOT EXISTS sync_outbox (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 local_user_id INTEGER NOT NULL,
-                entity_type TEXT NOT NULL CHECK(entity_type IN ('gesture','gesture_mapping','gesture_sample')),
+                entity_type TEXT NOT NULL CHECK(entity_type IN ('gesture','gesture_mapping','gesture_sample','user_settings','activity_event')),
                 local_row_id INTEGER,
                 entity_uuid TEXT NOT NULL,
                 operation TEXT NOT NULL CHECK(operation IN ('UPSERT','DELETE')),
@@ -276,10 +276,62 @@ def apply_stage3_migrations(db_manager):
             """
         )
 
+        if current_version < 3:
+            # Rebuild sync_outbox if it still has the v2 CHECK constraint
+            ddl_row = cursor.execute(
+                "SELECT sql FROM sqlite_master WHERE type='table' AND name='sync_outbox'"
+            ).fetchone()
+            ddl_sql = ddl_row[0] if ddl_row and ddl_row[0] else ""
+            if "user_settings" not in ddl_sql or "activity_event" not in ddl_sql:
+                cursor.execute(
+                    """
+                    CREATE TABLE sync_outbox_v3 (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        local_user_id INTEGER NOT NULL,
+                        entity_type TEXT NOT NULL CHECK(entity_type IN ('gesture','gesture_mapping','gesture_sample','user_settings','activity_event')),
+                        local_row_id INTEGER,
+                        entity_uuid TEXT NOT NULL,
+                        operation TEXT NOT NULL CHECK(operation IN ('UPSERT','DELETE')),
+                        payload_json TEXT NOT NULL,
+                        batch_id TEXT,
+                        status TEXT NOT NULL DEFAULT 'PENDING' CHECK(status IN ('PENDING','IN_FLIGHT','SENT','FAILED')),
+                        retry_count INTEGER NOT NULL DEFAULT 0,
+                        last_error TEXT DEFAULT '',
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                        FOREIGN KEY (local_user_id) REFERENCES users(id) ON DELETE CASCADE
+                    )
+                    """
+                )
+                cursor.execute(
+                    """
+                    INSERT INTO sync_outbox_v3 (
+                        id, local_user_id, entity_type, local_row_id, entity_uuid,
+                        operation, payload_json, batch_id, status, retry_count,
+                        last_error, created_at, updated_at
+                    )
+                    SELECT
+                        id, local_user_id, entity_type, local_row_id, entity_uuid,
+                        operation, payload_json, batch_id, status, retry_count,
+                        last_error, created_at, updated_at
+                    FROM sync_outbox
+                    """
+                )
+                cursor.execute("DROP TABLE sync_outbox")
+                cursor.execute("ALTER TABLE sync_outbox_v3 RENAME TO sync_outbox")
+                cursor.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_sync_outbox_user_status "
+                    "ON sync_outbox(local_user_id, status, id)"
+                )
+                cursor.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_sync_outbox_entity "
+                    "ON sync_outbox(local_user_id, entity_type, entity_uuid, status)"
+                )
+
         if current_version < SCHEMA_VERSION:
             cursor.execute(
                 "INSERT OR IGNORE INTO sync_schema_migrations (version, name) VALUES (?, ?)",
-                (SCHEMA_VERSION, "stage3_milestone2_sync_foundation"),
+                (SCHEMA_VERSION, "stage3_milestone2_sync_foundation_v3"),
             )
 
         conn.commit()

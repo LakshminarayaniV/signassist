@@ -885,36 +885,57 @@ class DatabaseManager:
         if user_id is None:
             raise ValueError("user_id is required to retrieve settings.")
         with self.get_connection() as conn:
-            rows = conn.execute(
-                "SELECT setting_key, setting_value FROM user_settings WHERE user_id = ?",
+            row = conn.execute(
+                "SELECT * FROM user_settings WHERE user_id = ?",
                 (user_id,),
-            ).fetchall()
-            return {r["setting_key"]: r["setting_value"] for r in rows}
+            ).fetchone()
+            return dict(row) if row else {}
 
     def save_user_settings(self, user_id, settings_dict: dict, enqueue_sync: bool = True):
         if user_id is None:
             raise ValueError("user_id is required to save settings.")
+        allowed = {
+            "camera_id": int,
+            "detection_confidence": float,
+            "tracking_confidence": float,
+            "prediction_threshold": float,
+            "cooldown_sec": float,
+            "stability_frames": int,
+            "pointer_smoothening": int,
+            "pointer_click_threshold": float,
+            "theme": str,
+            "sound_enabled": int,
+            "auto_start": int,
+        }
+        clean = {}
+        for k, caster in allowed.items():
+            if k in (settings_dict or {}) and settings_dict[k] is not None:
+                clean[k] = caster(settings_dict[k])
+
         with self.get_connection() as conn:
-            for k, v in (settings_dict or {}).items():
+            conn.execute(
+                "INSERT OR IGNORE INTO user_settings (user_id) VALUES (?)",
+                (user_id,),
+            )
+            if clean:
+                set_clause = ", ".join(f"{k} = ?" for k in clean)
                 conn.execute(
-                    """
-                    INSERT INTO user_settings (user_id, setting_key, setting_value, updated_at)
-                    VALUES (?, ?, ?, CURRENT_TIMESTAMP)
-                    ON CONFLICT(user_id, setting_key) DO UPDATE SET
-                        setting_value = excluded.setting_value,
-                        updated_at = CURRENT_TIMESTAMP
-                    """,
-                    (user_id, str(k), str(v)),
+                    f"UPDATE user_settings SET {set_clause} WHERE user_id = ?",
+                    [*clean.values(), user_id],
                 )
             if enqueue_sync:
                 from sync.outbox import OutboxRepository
+                rec_payload = {k: v for k, v in clean.items() if k != "theme"}
+                payload = {"recognition_settings": rec_payload}
+                if "theme" in clean:
+                    payload["theme"] = clean["theme"]
                 OutboxRepository.enqueue(
                     conn,
                     local_user_id=user_id,
                     entity_type="user_settings",
                     entity_uuid=str(uuid.uuid5(uuid.NAMESPACE_DNS, f"signassist-settings-{user_id}")),
                     operation="UPSERT",
-                    payload={"recognition_settings": dict(settings_dict or {})},
+                    payload=payload,
                 )
             conn.commit()
 

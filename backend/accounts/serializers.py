@@ -18,7 +18,6 @@ class UserProfileSerializer(serializers.ModelSerializer):
             "uuid",
             "username",
             "email",
-            "display_name",
             "email_verified",
             "date_joined",
             "local_user_id",
@@ -26,15 +25,25 @@ class UserProfileSerializer(serializers.ModelSerializer):
         read_only_fields = [
             "id",
             "uuid",
-            "username",
             "email",
             "email_verified",
             "date_joined",
             "local_user_id",
         ]
 
-    def validate_display_name(self, value):
-        return value.strip()
+    def validate_username(self, value):
+        cleaned = (value or "").strip()
+        if len(cleaned) < 2 or len(cleaned) > 150:
+            raise serializers.ValidationError(
+                "Username must be between 2 and 150 characters."
+            )
+        user = self.instance
+        qs = User.objects.filter(username__iexact=cleaned)
+        if user is not None:
+            qs = qs.exclude(pk=user.pk)
+        if qs.exists():
+            raise serializers.ValidationError("An account with this username already exists.")
+        return cleaned
 
 
 class PublicRegisterSerializer(serializers.Serializer):
@@ -42,13 +51,12 @@ class PublicRegisterSerializer(serializers.Serializer):
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True, min_length=8)
     confirm_password = serializers.CharField(write_only=True, min_length=8)
-    display_name = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
 
     def validate_username(self, value):
         cleaned = (value or "").strip()
-        if not re.fullmatch(r"[A-Za-z0-9_.-]{3,150}", cleaned):
+        if len(cleaned) < 2 or len(cleaned) > 150:
             raise serializers.ValidationError(
-                "Username must be 3-150 characters and contain only letters, numbers, '.', '_', or '-'."
+                "Username must be between 2 and 150 characters."
             )
         if User.objects.filter(username__iexact=cleaned).exists():
             raise serializers.ValidationError("An account with this username already exists.")
@@ -63,9 +71,6 @@ class PublicRegisterSerializer(serializers.Serializer):
     def validate_password(self, value):
         validate_password(value)
         return value
-
-    def validate_display_name(self, value):
-        return (value or "").strip()
 
     def validate(self, attrs):
         if attrs.get("password") != attrs.get("confirm_password"):

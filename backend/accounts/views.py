@@ -94,7 +94,6 @@ class PublicRegisterView(APIView):
                 email=data["email"],
                 username=data["username"],
                 password=data["password"],
-                display_name=data.get("display_name", ""),
                 email_verified=False,
                 is_active=True,
                 is_staff=False,

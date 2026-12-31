@@ -298,7 +298,6 @@ class CloudAPIClient:
         email: str,
         password: str,
         confirm_password: str,
-        display_name: str = "",
     ) -> dict:
         return self._request(
             "POST",
@@ -308,7 +307,6 @@ class CloudAPIClient:
                 "email": email,
                 "password": password,
                 "confirm_password": confirm_password,
-                "display_name": display_name,
             },
             auth_required=False,
         )

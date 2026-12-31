@@ -6,7 +6,9 @@ from .mapping_codec import UnsupportedMappingError, to_backend
 ENTITY_ORDER = {
     "gesture": 0,
     "gesture_mapping": 1,
-    "gesture_sample": 2,
+    "user_settings": 2,
+    "activity_event": 3,
+    "gesture_sample": 4,
 }
 
 
@@ -143,7 +145,9 @@ class OutboxRepository:
                         CASE entity_type
                             WHEN 'gesture' THEN 0
                             WHEN 'gesture_mapping' THEN 1
-                            ELSE 2
+                            WHEN 'user_settings' THEN 2
+                            WHEN 'activity_event' THEN 3
+                            ELSE 4
                         END,
                         id ASC
                     LIMIT ?
@@ -155,11 +159,13 @@ class OutboxRepository:
                     """
                     SELECT * FROM sync_outbox
                     WHERE local_user_id = ? AND status = 'PENDING'
-                      AND entity_type IN ('gesture', 'gesture_mapping')
+                      AND entity_type IN ('gesture', 'gesture_mapping', 'user_settings', 'activity_event')
                     ORDER BY
                         CASE entity_type
                             WHEN 'gesture' THEN 0
-                            ELSE 1
+                            WHEN 'gesture_mapping' THEN 1
+                            WHEN 'user_settings' THEN 2
+                            ELSE 3
                         END,
                         id ASC
                     LIMIT ?
@@ -241,6 +247,9 @@ class OutboxRepository:
                             """,
                             (euuid, local_user_id),
                         )
+                    elif etype in ("user_settings", "activity_event"):
+                        # Settings and activity events have no separate sync_status column
+                        pass
             conn.commit()
 
     def mark_failed(

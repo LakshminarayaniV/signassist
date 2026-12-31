@@ -62,3 +62,149 @@ class UserModelConfigTest(SimpleTestCase):
         self.assertIsNotNone(cors_idx, "CorsMiddleware not found in MIDDLEWARE")
         self.assertIsNotNone(common_idx, "CommonMiddleware not found in MIDDLEWARE")
         self.assertLess(cors_idx, common_idx, "CorsMiddleware must come before CommonMiddleware")
+
+
+class VerifiedTokenObtainPairSerializerTest(SimpleTestCase):
+    """Verifies username/email resolution in VerifiedTokenObtainPairSerializer."""
+
+    def test_resolves_username_and_email_case_insensitively(self):
+        from unittest.mock import MagicMock, patch
+        from rest_framework.exceptions import AuthenticationFailed
+        from accounts.serializers import VerifiedTokenObtainPairSerializer
+
+        fake_user = MagicMock(email="alice@example.com", username="alice_user", is_active=True, email_verified=True)
+
+        with patch("accounts.serializers.User.objects") as mock_mgr, \
+             patch("rest_framework_simplejwt.serializers.TokenObtainPairSerializer.validate", return_value={"access": "a", "refresh": "r"}) as mock_super:
+            mock_mgr.filter.return_value.first.return_value = fake_user
+
+            # Valid email + uppercase email
+            for ident in ("alice@example.com", "ALICE@EXAMPLE.COM"):
+                s = VerifiedTokenObtainPairSerializer()
+                s.user = fake_user
+                res = s.validate({"email": ident, "password": "Secret123!"})
+                self.assertEqual(res, {"access": "a", "refresh": "r"})
+
+            # Valid username + uppercase username
+            for ident in ("alice_user", "ALICE_USER"):
+                s = VerifiedTokenObtainPairSerializer()
+                s.user = fake_user
+                res = s.validate({"email": ident, "password": "Secret123!"})
+                self.assertEqual(res, {"access": "a", "refresh": "r"})
+
+            # Missing identifier rejected
+            with self.assertRaises(AuthenticationFailed):
+                VerifiedTokenObtainPairSerializer().validate({"email": "   ", "password": "Secret123!"})
+
+            self.assertEqual(mock_super.call_count, 4)
+
+
+class AccountActionTokenAndMigrationTests(
+    __import__("django.test", fromlist=["TestCase"]).TestCase
+):
+    def test_issue_and_consume_token_stores_token_hash(self):
+        from datetime import timedelta
+        from accounts.models import AccountActionToken, User
+
+        user = User.objects.create_user(
+            email="token_test@example.com",
+            username="token_test_user",
+            password="Password123!",
+        )
+        raw_token, token_obj = AccountActionToken.issue_token(
+            user=user,
+            purpose=AccountActionToken.PURPOSE_VERIFY_EMAIL,
+            ttl=timedelta(hours=1),
+        )
+        self.assertEqual(len(token_obj.token_hash), 64)
+        self.assertEqual(token_obj.token_hash, AccountActionToken.hash_token(raw_token))
+        self.assertIsNone(token_obj.used_at)
+
+        consumed = AccountActionToken.consume_token(
+            raw_token=raw_token,
+            purpose=AccountActionToken.PURPOSE_VERIFY_EMAIL,
+        )
+        self.assertIsNotNone(consumed)
+        self.assertIsNotNone(consumed.used_at)
+
+    def test_migration_0005_drops_legacy_code_hash_when_present_and_noop_when_absent(self):
+        import importlib
+        import sqlite3
+        from types import SimpleNamespace
+
+        mig = importlib.import_module("accounts.migrations.0005_drop_legacy_code_hash")
+        conn = sqlite3.connect(":memory:")
+        conn.execute(
+            "CREATE TABLE accounts_accountactiontoken ("
+            "id INTEGER PRIMARY KEY, "
+            "token_hash TEXT NOT NULL, "
+            "code_hash TEXT NOT NULL)"
+        )
+        conn.execute(
+            "INSERT INTO accounts_accountactiontoken (id, token_hash, code_hash) "
+            "VALUES (1, 'abc123', 'legacy_hash')"
+        )
+        conn.commit()
+
+        from contextlib import closing
+        fake_conn = SimpleNamespace(vendor="sqlite", cursor=lambda: closing(conn.cursor()))
+        fake_editor = SimpleNamespace(connection=fake_conn)
+
+        mig.drop_legacy_code_hash(None, fake_editor)
+        cols = {row[1] for row in conn.execute("PRAGMA table_info(accounts_accountactiontoken)").fetchall()}
+        self.assertNotIn("code_hash", cols)
+        self.assertIn("token_hash", cols)
+        row = conn.execute("SELECT id, token_hash FROM accounts_accountactiontoken WHERE id=1").fetchone()
+        self.assertEqual(row, (1, "abc123"))
+
+        # Idempotent no-op when code_hash is already absent
+        mig.drop_legacy_code_hash(None, fake_editor)
+        conn.close()
+
+    def test_migration_0004_resolves_duplicates_empty_whitespace_and_null_deterministically(self):
+        import importlib
+        from types import SimpleNamespace
+
+        mig4 = importlib.import_module("accounts.migrations.0004_remove_user_display_name")
+
+        class FakeUser:
+            def __init__(self, uid, username):
+                self.id = uid
+                self.username = username
+                self.saved = False
+
+            def save(self, update_fields=None):
+                self.saved = True
+
+        users = [
+            FakeUser(1, "Alice Smith"),
+            FakeUser(2, "alice smith"),   # case-insensitive duplicate
+            FakeUser(3, "Alice Smith"),   # exact duplicate
+            FakeUser(4, ""),              # empty string
+            FakeUser(5, "   "),           # whitespace-only
+            FakeUser(6, None),            # NULL
+        ]
+
+        class FakeQS:
+            def order_by(self, field):
+                return sorted(users, key=lambda u: u.id)
+
+        class FakeManager:
+            def all(self):
+                return FakeQS()
+
+        fake_apps = SimpleNamespace(
+            get_model=lambda app, model: SimpleNamespace(objects=FakeManager())
+        )
+        mig4.normalize_empty_usernames(fake_apps, None)
+
+        self.assertEqual(users[0].username, "Alice Smith")
+        self.assertFalse(users[0].saved)
+        self.assertEqual(users[1].username, "alice smith_2")
+        self.assertEqual(users[2].username, "Alice Smith_3")
+        self.assertEqual(users[3].username, "user_4")
+        self.assertEqual(users[4].username, "user_5")
+        self.assertEqual(users[5].username, "user_6")
+        # All resulting usernames are non-empty and case-insensitively unique
+        lowered = [u.username.lower() for u in users]
+        self.assertEqual(len(lowered), len(set(lowered)))
