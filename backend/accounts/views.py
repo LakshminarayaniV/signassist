@@ -1,5 +1,8 @@
+import json
 import logging
 import smtplib
+import urllib.error
+import urllib.request
 from datetime import timedelta
 from urllib.parse import quote
 
@@ -32,10 +35,53 @@ from .serializers import (
 )
 
 
+def _deliver_email(subject: str, message: str, recipient_email: str) -> None:
+    """Send email via Brevo HTTPS API when BREVO_API_KEY is set, else Django SMTP."""
+    brevo_key = getattr(settings, "BREVO_API_KEY", "").strip()
+    sender_email = (getattr(settings, "DEFAULT_FROM_EMAIL", "") or getattr(settings, "EMAIL_HOST_USER", "")).strip()
+    if brevo_key:
+        if not sender_email:
+            raise OSError("DEFAULT_FROM_EMAIL is not configured for Brevo.")
+        payload = json.dumps({
+            "sender": {"email": sender_email, "name": "SignAssist"},
+            "to": [{"email": recipient_email}],
+            "subject": subject,
+            "textContent": message,
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            "https://api.brevo.com/v3/smtp/email",
+            data=payload,
+            method="POST",
+            headers={
+                "accept": "application/json",
+                "content-type": "application/json",
+                "api-key": brevo_key,
+            },
+        )
+        timeout = int(getattr(settings, "EMAIL_TIMEOUT", 10))
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                if resp.status not in (200, 201, 202):
+                    raise OSError(f"Brevo API returned HTTP {resp.status}")
+        except urllib.error.HTTPError as exc:
+            raise OSError(f"Brevo API HTTP {exc.code}") from exc
+        except urllib.error.URLError as exc:
+            raise OSError(f"Brevo API connection error: {exc.reason}") from exc
+        return
+
+    send_mail(
+        subject=subject,
+        message=message,
+        from_email=sender_email,
+        recipient_list=[recipient_email],
+        fail_silently=False,
+    )
+
+
 def _send_verification_email(user: User, raw_token: str) -> None:
     base_url = getattr(settings, "FRONTEND_BASE_URL", "http://127.0.0.1:5173").rstrip("/")
     verify_url = f"{base_url}/verify-email?token={quote(raw_token)}"
-    send_mail(
+    _deliver_email(
         subject="Verify your SignAssist email address",
         message=(
             f"Welcome to SignAssist!\n\n"
@@ -43,16 +89,14 @@ def _send_verification_email(user: User, raw_token: str) -> None:
             f"{verify_url}\n\n"
             f"This link expires in 24 hours."
         ),
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        recipient_list=[user.email],
-        fail_silently=False,
+        recipient_email=user.email,
     )
 
 
 def _send_password_reset_email(user: User, raw_token: str) -> None:
     base_url = getattr(settings, "FRONTEND_BASE_URL", "http://127.0.0.1:5173").rstrip("/")
     reset_url = f"{base_url}/reset-password?token={quote(raw_token)}"
-    send_mail(
+    _deliver_email(
         subject="Reset your SignAssist password",
         message=(
             f"We received a request to reset your SignAssist password.\n\n"
@@ -60,9 +104,7 @@ def _send_password_reset_email(user: User, raw_token: str) -> None:
             f"{reset_url}\n\n"
             f"This link expires in 1 hour. If you did not request this, you can ignore this email."
         ),
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        recipient_list=[user.email],
-        fail_silently=False,
+        recipient_email=user.email,
     )
 
 
