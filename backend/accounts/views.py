@@ -111,7 +111,14 @@ class PublicRegisterView(APIView):
         try:
             _send_verification_email(user, raw_token)
         except (smtplib.SMTPException, OSError) as exc:
-            logger.warning("Verification email delivery failed for user_id=%s: %s", user.id, exc.__class__.__name__)
+            logger.warning(
+                "Verification email delivery failed for user_id=%s: %s (errno=%s, host=%s:%s)",
+                user.id,
+                exc.__class__.__name__,
+                getattr(exc, "errno", None),
+                settings.EMAIL_HOST,
+                settings.EMAIL_PORT,
+            )
             return Response(
                 {
                     "detail": (
@@ -184,7 +191,14 @@ class ResendVerificationView(APIView):
             try:
                 _send_verification_email(user, raw_token)
             except (smtplib.SMTPException, OSError) as exc:
-                logger.warning("Resend verification email failed for user_id=%s: %s", user.id, exc.__class__.__name__)
+                logger.warning(
+                    "Resend verification email failed for user_id=%s: %s (errno=%s, host=%s:%s)",
+                    user.id,
+                    exc.__class__.__name__,
+                    getattr(exc, "errno", None),
+                    settings.EMAIL_HOST,
+                    settings.EMAIL_PORT,
+                )
                 return Response(
                     {"detail": "Unable to send verification email right now. Please try again shortly."},
                     status=status.HTTP_503_SERVICE_UNAVAILABLE,
