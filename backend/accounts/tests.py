@@ -233,3 +233,16 @@ class AccountActionTokenAndMigrationTests(
                 _deliver_email("Subj", "Body", "user@example.com")
                 self.assertEqual(mock_url.call_count, 0)
                 self.assertEqual(mock_smtp.call_count, 1)
+
+    def test_admin_exposes_email_verified_readonly_and_hides_token_hash(self):
+        from django.contrib import admin
+        from accounts.models import AccountActionToken, User
+
+        user_admin = admin.site._registry[User]
+        self.assertIn("email_verified", user_admin.list_display)
+        self.assertIn("email_verified", user_admin.readonly_fields)
+
+        token_admin = admin.site._registry[AccountActionToken]
+        self.assertIn("token_hash", token_admin.exclude)
+        self.assertNotIn("token_hash", token_admin.list_display)
+        self.assertNotIn("token_hash", token_admin.readonly_fields)

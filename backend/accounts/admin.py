@@ -1,18 +1,18 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.utils.translation import gettext_lazy as _
-from .models import User
+from .models import AccountActionToken, User
 
 
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
     """Admin configuration for the custom User model."""
 
-    list_display = ["email", "username", "is_active", "is_staff", "date_joined", "local_user_id"]
-    list_filter = ["is_active", "is_staff", "is_superuser"]
+    list_display = ["email", "username", "email_verified", "is_active", "is_staff", "date_joined", "local_user_id"]
+    list_filter = ["email_verified", "is_active", "is_staff", "is_superuser"]
     search_fields = ["email", "username"]
     ordering = ["-date_joined"]
-    readonly_fields = ["uuid", "date_joined", "last_login"]
+    readonly_fields = ["uuid", "email_verified", "date_joined", "last_login"]
 
     fieldsets = (
         (None, {"fields": ("email", "password")}),
@@ -45,3 +45,21 @@ class UserAdmin(BaseUserAdmin):
 
     # Override username_field reference since we use email
     USERNAME_FIELD = "email"
+
+
+@admin.register(AccountActionToken)
+class AccountActionTokenAdmin(admin.ModelAdmin):
+    """Read-only admin view for AccountActionToken without exposing token_hash."""
+
+    list_display = ["id", "user", "purpose", "created_at", "expires_at", "used_at"]
+    list_filter = ["purpose", "used_at"]
+    search_fields = ["user__email", "user__username"]
+    ordering = ["-created_at"]
+    exclude = ["token_hash"]
+    readonly_fields = ["id", "user", "purpose", "created_at", "expires_at", "used_at"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
