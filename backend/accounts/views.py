@@ -67,8 +67,15 @@ def _deliver_email(subject: str, message: str, recipient_email: str) -> None:
                 if resp.status not in (200, 201, 202):
                     raise OSError(f"Brevo API returned HTTP {resp.status}")
         except urllib.error.HTTPError as exc:
+            err_body = ""
+            try:
+                err_body = exc.read().decode("utf-8", errors="replace")[:300]
+            except Exception:
+                pass
+            logger.warning("Brevo API error status=%s body=%s", exc.code, err_body)
             raise OSError(f"Brevo API HTTP {exc.code}") from exc
         except urllib.error.URLError as exc:
+            logger.warning("Brevo API connection error: %s", exc.reason)
             raise OSError(f"Brevo API connection error: {exc.reason}") from exc
         return
 
@@ -157,12 +164,10 @@ class PublicRegisterView(APIView):
             _send_verification_email(user, raw_token)
         except (smtplib.SMTPException, OSError) as exc:
             logger.warning(
-                "Verification email delivery failed for user_id=%s: %s (errno=%s, host=%s:%s)",
+                "Verification email delivery failed for user_id=%s: %s (%s)",
                 user.id,
                 exc.__class__.__name__,
-                getattr(exc, "errno", None),
-                settings.EMAIL_HOST,
-                settings.EMAIL_PORT,
+                str(exc),
             )
             return Response(
                 {
@@ -237,12 +242,10 @@ class ResendVerificationView(APIView):
                 _send_verification_email(user, raw_token)
             except (smtplib.SMTPException, OSError) as exc:
                 logger.warning(
-                    "Resend verification email failed for user_id=%s: %s (errno=%s, host=%s:%s)",
+                    "Resend verification email failed for user_id=%s: %s (%s)",
                     user.id,
                     exc.__class__.__name__,
-                    getattr(exc, "errno", None),
-                    settings.EMAIL_HOST,
-                    settings.EMAIL_PORT,
+                    str(exc),
                 )
                 return Response(
                     {"detail": "Unable to send verification email right now. Please try again shortly."},

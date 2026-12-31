@@ -246,3 +246,24 @@ class AccountActionTokenAndMigrationTests(
         self.assertIn("token_hash", token_admin.exclude)
         self.assertNotIn("token_hash", token_admin.list_display)
         self.assertNotIn("token_hash", token_admin.readonly_fields)
+
+    def test_deliver_email_brevo_http_error_does_not_fallback_to_smtp(self):
+        import io
+        import urllib.error
+        from unittest.mock import patch
+        from django.test import override_settings
+        from accounts.views import _deliver_email
+
+        http_err = urllib.error.HTTPError(
+            url="https://api.brevo.com/v3/smtp/email",
+            code=401,
+            msg="Unauthorized",
+            hdrs=None,
+            fp=io.BytesIO(b'{"message":"Key not found"}'),
+        )
+        with override_settings(BREVO_API_KEY="bad-key", DEFAULT_FROM_EMAIL="noreply@example.com"):
+            with patch("accounts.views.urllib.request.urlopen", side_effect=http_err), \
+                 patch("accounts.views.send_mail") as mock_smtp:
+                with self.assertRaises(OSError):
+                    _deliver_email("Subj", "Body", "user@example.com")
+                self.assertEqual(mock_smtp.call_count, 0)
