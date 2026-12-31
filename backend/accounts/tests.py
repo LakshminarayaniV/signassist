@@ -208,3 +208,28 @@ class AccountActionTokenAndMigrationTests(
         # All resulting usernames are non-empty and case-insensitively unique
         lowered = [u.username.lower() for u in users]
         self.assertEqual(len(lowered), len(set(lowered)))
+
+    def test_deliver_email_selects_brevo_when_key_present_and_smtp_when_absent(self):
+        from unittest.mock import MagicMock, patch
+        from django.test import override_settings
+        from accounts.views import _deliver_email
+
+        fake_resp = MagicMock()
+        fake_resp.status = 201
+        fake_resp.__enter__ = lambda s: s
+        fake_resp.__exit__ = lambda s, *a: False
+
+        with override_settings(BREVO_API_KEY="test-brevo-key", DEFAULT_FROM_EMAIL="noreply@example.com"):
+            with patch("accounts.views.urllib.request.urlopen", return_value=fake_resp) as mock_url, \
+                 patch("accounts.views.send_mail") as mock_smtp:
+                _deliver_email("Subj", "Body", "user@example.com")
+                self.assertEqual(mock_url.call_count, 1)
+                self.assertEqual(mock_smtp.call_count, 0)
+
+        with override_settings(BREVO_API_KEY="", DEFAULT_FROM_EMAIL="noreply@example.com"):
+            with patch.dict("os.environ", {"BREVO_API_KEY": ""}, clear=False), \
+                 patch("accounts.views.urllib.request.urlopen") as mock_url, \
+                 patch("accounts.views.send_mail") as mock_smtp:
+                _deliver_email("Subj", "Body", "user@example.com")
+                self.assertEqual(mock_url.call_count, 0)
+                self.assertEqual(mock_smtp.call_count, 1)

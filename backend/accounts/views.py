@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 import smtplib
 import urllib.error
 import urllib.request
@@ -37,8 +38,10 @@ from .serializers import (
 
 def _deliver_email(subject: str, message: str, recipient_email: str) -> None:
     """Send email via Brevo HTTPS API when BREVO_API_KEY is set, else Django SMTP."""
-    brevo_key = getattr(settings, "BREVO_API_KEY", "").strip()
+    brevo_key = (getattr(settings, "BREVO_API_KEY", "") or os.getenv("BREVO_API_KEY", "")).strip()
     sender_email = (getattr(settings, "DEFAULT_FROM_EMAIL", "") or getattr(settings, "EMAIL_HOST_USER", "")).strip()
+    provider = "brevo_https" if brevo_key else "django_smtp"
+    logger.info("Dispatching transactional email via provider=%s", provider)
     if brevo_key:
         if not sender_email:
             raise OSError("DEFAULT_FROM_EMAIL is not configured for Brevo.")
